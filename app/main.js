@@ -15,7 +15,7 @@ import * as C from './ui/components.js';
 import { createRouter } from './ui/router.js';
 import { createStage } from './stage.js';
 import { createCamera, detectInApp, permissionState } from '../vision/camera.js';
-import { preconnect, preloadModule, MP_BUNDLE, MP_BUNDLE_SRI } from '../vision/net.js';
+import { preconnect, preloadModule, prefetchWithProgress, MP_BUNDLE, MP_BUNDLE_SRI, MP_WASM, MODEL_SOURCES } from '../vision/net.js';
 
 const VERSION = '0.1.0';
 
@@ -238,7 +238,15 @@ async function boot() {
     // the downloads start at once (network, off the main thread); the wasm compile waits until the S2 sheet has risen, so
     // the intent's own animation never stutters. The camera state calls tracker.ready() itself if it gets there first.
     preconnect('https://cdn.jsdelivr.net'); preloadModule(MP_BUNDLE, MP_BUNDLE_SRI).catch(() => {});
-    setTimeout(() => { tracker.preload().catch(() => { /* surfaced by the camera/scan screens as F5 */ }); }, params.embed ? 0 : 900);
+    setTimeout(() => { tracker.preload().catch(() => { /* surfaced by the camera/scan screens as F5 */ }); }, 900);
+  }
+  /**
+   * Store popup only: download MediaPipe's bytes into the HTTP cache once the first screen has painted. Network only —
+   * nothing is compiled, so the screen stays responsive; warmup() on the customer's first tap then builds from the cache.
+   */
+  function prefetchVision() {
+    preconnect('https://cdn.jsdelivr.net'); preloadModule(MP_BUNDLE, MP_BUNDLE_SRI).catch(() => {});
+    for (const u of [`${MP_WASM}/vision_wasm_internal.wasm`, MODEL_SOURCES[0]]) prefetchWithProgress(u).catch(() => {});
   }
 
   const services = { tracker, camera, stage, engine, engineReady, tryon, render, bridge, memory, analyze, env, pixels: () => stageDeps.pixels,
@@ -377,9 +385,11 @@ async function boot() {
   });
   bridge.ready(); bridge.event('facefit_open');
 
-  // Warm-up (02 §10.2 as amended by docs/05 X-15): standalone, MediaPipe starts on the first intent (S1 CTA / S2);
-  // in the store iframe the pill tap that opened us IS the intent, so it starts at boot. Demo: the synthetic tracker.
-  if (params.embed || demo) warmup();
+  // Warm-up (02 §10.2 as amended by docs/05 X-15): MediaPipe is built on the first intent (S1 CTA / S2). In the store
+  // popup it used to start at boot, and compiling it there froze the first screen on phones (2026-12-17): now the
+  // popup only downloads the bytes after the first paint (prefetchVision), and builds on the first tap like standalone.
+  // Demo: the synthetic tracker at once.
+  if (demo) warmup();
 
   // ── 6. demo hooks ─────────────────────────────────────────────────────────────────────────
   if (demo) {
@@ -405,6 +415,7 @@ async function boot() {
   bus.once('router:mounted', () => {
     regions.boot?.classList.add('is-gone'); setTimeout(() => regions.boot?.remove(), 400);
     loadEditorialFonts();
+    if (params.embed && !demo) setTimeout(prefetchVision, 300);
   });
   fsm.go('intro', { first: true });
   return { fsm, store, bus, router, services };

@@ -37,10 +37,35 @@
   <link rel="stylesheet" id="ooo-screens-results" href="styles/screens-results.css">
   <!-- the classic room.ooo.sa look: loaded last, re-themes the tokens (app/ui/classic.js) -->
   <link rel="stylesheet" id="css-classic" href="styles/classic.css">
+  <!-- every module the first screen needs (main → intro → classic → results → engine: 7 levels deep), fetched together
+       instead of one level per round trip -->
   <link rel="modulepreload" href="app/state.js">
   <link rel="modulepreload" href="app/i18n.js">
+  <link rel="modulepreload" href="app/bridge.js">
   <link rel="modulepreload" href="app/ui/components.js">
   <link rel="modulepreload" href="app/ui/ooo.js">
+  <link rel="modulepreload" href="app/ui/router.js">
+  <link rel="modulepreload" href="app/stage.js">
+  <link rel="modulepreload" href="vision/camera.js">
+  <link rel="modulepreload" href="vision/net.js">
+  <link rel="modulepreload" href="render/project.js">
+  <link rel="modulepreload" href="app/ui/intro.js">
+  <link rel="modulepreload" href="app/ui/classic.js">
+  <link rel="modulepreload" href="app/ui/results.js">
+  <link rel="modulepreload" href="engine/catalog.js">
+  <link rel="modulepreload" href="engine/recommend.js">
+  <link rel="modulepreload" href="engine/products.js">
+  <link rel="modulepreload" href="engine/lens-metrics.js">
+  <link rel="modulepreload" href="engine/classify.js">
+  <link rel="modulepreload" href="engine/measure.js">
+  <link rel="modulepreload" href="engine/config.js">
+  <link rel="modulepreload" href="engine/explain.js">
+  <link rel="modulepreload" href="engine/canonical-face.js">
+  <link rel="modulepreload" href="engine/landmarks.js">
+  <link rel="modulepreload" href="engine/geometry.js">
+  <link rel="modulepreload" href="engine/aggregate.js">
+  <link rel="modulepreload" href="engine/quality.js">
+  <link rel="modulepreload" href="engine/index.js">
   <script type="module" src="app/main.js"></script>
 </head>
 <body>
