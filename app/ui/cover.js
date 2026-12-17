@@ -103,7 +103,20 @@ export function trio(ctx, { frost = false, cls = '' } = {}) {
   return h('div', { class: `v-trio${frost ? ' v-trio--frost' : ''}${cls ? ` ${cls}` : ''}`, dir: 'ltr', 'aria-hidden': 'true' }, o(0), o(1), o(2));
 }
 
-/** The gold guarantee seal: turns once every 20 s; a tap shows the promise (c.g.title / c.g.desc). */
+/**
+ * «شكرًا» in the world's languages, all written in Arabic letters (the owner's idea: an airline's thank-you, 2026-12-17).
+ * The first three and «متش غراسيس» are the owner's spellings; the list ends home, on «شكرًا».
+ */
+export const THANKS = Object.freeze(['اريقاتو', 'ثانكيو', 'ميرسي', 'متش غراسيس', 'دانكه', 'غراتسيه', 'أوبريغادو', 'سباسيبا', 'كامسامنيدا', 'تشكرلر', 'شكرًا']);
+/** Plays THANKS into `el`, one word every `stepMs`, stopping on the last; returns a stop(). Reduced motion: the last word only. */
+export function playThanks(el, { stepMs = 140, still = false } = {}) {
+  if (still) { el.textContent = THANKS[THANKS.length - 1]; return () => {}; }
+  let i = 0; el.textContent = THANKS[0];
+  const t = setInterval(() => { i += 1; el.textContent = THANKS[i]; if (i >= THANKS.length - 1) clearInterval(t); }, stepMs);
+  return () => clearInterval(t);
+}
+
+/** The gold guarantee seal: turns once every 20 s; a tap shows the promise (c.g.title / v.g.desc, the owner's words). */
 let sealN = 0;
 export function seal(ctx) {
   const h = hh(ctx);
@@ -112,7 +125,7 @@ export function seal(ctx) {
     + '<circle cx="38" cy="38" r="37" class="v-seal__bg"/><circle cx="38" cy="38" r="36" class="v-seal__ring"/><circle cx="38" cy="38" r="19" class="v-seal__ring"/>'
     + `<g class="v-seal__turn"><text class="v-seal__text"><textPath href="#${id}">GOLDEN GUARANTEE · FULL REFUND ·</textPath></text></g></svg>`;
   const pop = h('div', { class: 'v-seal__pop', role: 'note', hidden: true },
-    h('strong', { i18n: 'c.g.title' }), h('span', { i18n: 'c.g.desc' }));
+    h('strong', { i18n: 'c.g.title' }), h('span', { i18n: 'v.g.desc' }));
   const btn = h('button', { class: 'v-seal', type: 'button', 'aria-expanded': 'false', i18nAria: 'c.g.title' },
     h('span', { class: 'v-seal__art', html: art }), h('span', { class: 'v-seal__word', i18n: 'v.seal' }));
   btn.addEventListener('click', (e) => {

@@ -79,6 +79,7 @@ body{ font-weight:300; }
 .v-cta:active{ transform:scale(.97); }
 .v-cta[aria-busy="true"]{ opacity:.75; pointer-events:none; }
 .v-cta__kick{ font-size:11px; }
+.v-welcome__note{ margin-top:-2px; font:300 13px/1.75 var(--font-ui); color:var(--v-ink-2); text-wrap:pretty; }
 
 /* ── S2 · «تبي نغبّش ملامح وجهك؟» ─────────────────────────────────────── */
 .screen--prime.v-ask{ background:#fff; padding:0; display:block; }
@@ -243,7 +244,9 @@ body{ font-weight:300; }
 .v-added__check svg{ inline-size:14px; block-size:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .v-added__sub{ margin-top:10px; font:300 14px/1.6 var(--font-ui); opacity:.75; }
 .v-added__bar{ margin-top:44px; inline-size:120px; block-size:2px; background:rgba(127,127,127,.35); background:color-mix(in srgb, currentColor 25%, transparent); }
-.v-added__bar i{ display:block; block-size:2px; background:currentColor; inline-size:0; animation:v-bar 1.15s linear forwards; }
+.v-added__bar i{ display:block; block-size:2px; background:currentColor; inline-size:0; animation:v-bar var(--added-ms, 1.9s) linear forwards; }
+/* «شكرًا» in the world's languages, Arabic letters (bag.js · cover.js THANKS) */
+.v-added__thanks{ margin-top:12px; min-block-size:1.6em; font:300 15px/1.6 var(--font-ui); opacity:.8; }
 
 @media (prefers-reduced-motion: reduce){
   .screen.is-entering,.screen.is-back-entering{ animation:v-fade 200ms ease both; }

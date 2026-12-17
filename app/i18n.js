@@ -610,6 +610,10 @@ export const STRINGS = Object.freeze({
   // «غلاف» (round 3, 2C+): the owner's copy (2026-12-17); the English kickers in Kiona are fixed in app/ui/cover.js
   'v.w.h': ['بنعطيك أنسب نظارة على وجهك', null, 'We’ll find the frame that suits your face best'],
   'v.w.cta': ['ابدأ التجربة المجانية', 'ابدئي التجربة المجانية', 'Start the free fitting'],
+  'v.w.note': ['حمد يقول اكتبوا تجربة مجانية عشان يتحفّزون أكثر يجربونها، والله ما ندري هو صادق ولا لا، بس مجانية كاملة ترا', null,
+    'Hamad told us to write “free fitting” so you’d be keener to try it. Honestly, we can’t tell if he means it, but it really is completely free.'],
+  'v.g.desc': ['ما ناسبتك؟ نرجّع لك فلوسك كاملة! ترا والله صدق نرجّع فلوسك كاملة بدون شروط! ما نسوقها عليك ⁦<3⁩', null,
+    'Didn’t suit you? We refund you in full! Honestly, a full refund, no conditions. We’re not just saying it <3'],
   'v.p.body': ['ترا بكل الحالات محد بيشوف وجهك، لا إحنا ولا أي أحد ثاني، لأن التحليل كله يصير على جوالك وصورتك ما تطلع منه. بس احتياطًا تقدر تغبّش وجهك عشان تتطمّن.',
     'ترا بكل الحالات محد بيشوف وجهك، لا إحنا ولا أي أحد ثاني، لأن التحليل كله يصير على جوالك وصورتك ما تطلع منه. بس احتياطًا تقدرين تغبّشين وجهك عشان تتطمّنين.',
     'Nobody sees your face either way, not us and not anyone else: the whole analysis runs on your phone and your picture never leaves it. Still, you can blur it for peace of mind.'],

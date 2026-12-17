@@ -43,7 +43,8 @@ export async function mount(root, ctx) {
   const body = h('div', { class: 'v-welcome__body' },
     h('h2', { class: 'v-welcome__h', i18n: 'v.w.h' }),
     seeSavedLink,
-    cta);
+    cta,
+    h('p', { class: 'v-welcome__note', i18n: 'v.w.note' }));   // the owner's line (R2-C-Cover board)
   root.append(h('div', { class: 'v-sheet' }, cover, body));
 
   /** Returning: the saved DERIVED metrics (never images) → the contents page; the camera is not needed for it. */

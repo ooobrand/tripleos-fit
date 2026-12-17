@@ -12,7 +12,8 @@
  * bag item only). The demo catalogue has no Salla mapping, so ?demo=1 records a local demo-cart entry.
  *
  * Added («غلاف», app/ui/cover.js): the frame's colour opens from the tapped button over the room — its photo on its tint,
- * «ADDED», «انضافت للسلة» — and inside the store the room then closes itself (about 1.2 s); standalone it fades back.
+ * «ADDED», «انضافت للسلة», and «شكرًا» running through the world's languages in Arabic letters — and inside the store the
+ * room then closes itself (about 1.9 s); standalone it fades back.
  */
 import { ensureStyles, colourwayOf, productIdOf } from './results.js';
 
@@ -50,19 +51,24 @@ export async function mount(root, ctx) {
   ctx.store.set({ bag: { ...bag0, status: 'adding', error: null } });
 
   const finish = (ms = 260) => { if (finished) return; finished = true; ctx.timeout(() => { if (ctx.fsm.state === 'bag') ctx.back(); }, ms); };
+  // «ADDED» stays until the thank-you has run through its languages and rested on «شكرًا» (owner, 2026-12-17)
+  const THANKS_STEP = 140, ADDED_MS = THANKS_STEP * (V.THANKS.length - 1) + 450;
   /** «ADDED»: lives on #app (this overlay unmounts at finish()), opening as a circle from the button that was tapped. */
   const from = document.activeElement?.getBoundingClientRect?.();
   function showAdded(closing) {
     const iss = V.issueFor(frame);
     const img = frame?.geometry?.kind === 'image' ? frame.geometry.front : null;
-    const el = h('div', { class: 'v-added', role: 'status', style: { '--deep': iss.deep, '--tint': iss.tint, '--on-deep': iss.on,
+    const el = h('div', { class: 'v-added', role: 'status', style: { '--deep': iss.deep, '--tint': iss.tint, '--on-deep': iss.on, '--added-ms': `${ADDED_MS}ms`,
       '--ox': from?.width ? `${Math.round(from.left + from.width / 2)}px` : '50%', '--oy': from?.height ? `${Math.round(from.top + from.height / 2)}px` : '70%' } },
       h('div', { class: 'v-added__photo' }, img ? h('img', { src: img, alt: '' }) : null),
       h('div', { class: 'v-added__word', lang: 'en', dir: 'ltr', text: 'ADDED' }),
       h('div', { class: 'v-added__ok' }, h('span', { class: 'v-added__check', html: V.coverIcon('check') }), h('span', { i18n: 't.added' })),
       closing ? h('p', { class: 'v-added__sub', i18n: 'v.a.closing' }) : null,
-      h('div', { class: 'v-added__bar', 'aria-hidden': 'true' }, h('i')));
+      h('div', { class: 'v-added__bar', 'aria-hidden': 'true' }, h('i')),
+      h('p', { class: 'v-added__thanks', lang: 'ar', dir: 'rtl', 'aria-hidden': 'true' }));
     ctx.regions.app.append(el);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('is-less-motion');
+    el.stopThanks = V.playThanks(el.querySelector('.v-added__thanks'), { stepMs: THANKS_STEP, still });
     return el;
   }
   const cancel = () => { ctx.store.set({ bag: { ...ctx.store.get('bag'), status: 'idle' } }); finish(0); };
@@ -87,8 +93,8 @@ export async function mount(root, ctx) {
       const closing = r.via === 'bridge' && bridge.embedded;
       const added = showAdded(closing);
       finish(200);
-      if (closing) setTimeout(() => { stage?.stopCamera?.('exit'); bridge.close(); added.remove(); }, 1200);
-      else setTimeout(() => { added.classList.add('is-leaving'); setTimeout(() => added.remove(), 260); }, 1300);
+      if (closing) setTimeout(() => { added.stopThanks?.(); stage?.stopCamera?.('exit'); bridge.close(); added.remove(); }, ADDED_MS);
+      else setTimeout(() => { added.stopThanks?.(); added.classList.add('is-leaving'); setTimeout(() => added.remove(), 260); }, ADDED_MS + 100);
     } else {
       ctx.store.set({ bag: { ...bag, status: 'failed', error: r.error } });
       ctx.toast({ key: navigator.onLine === false ? 'f7.cartOffline' : 't.addFail', kind: 'warn',
