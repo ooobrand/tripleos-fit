@@ -52,7 +52,8 @@ export async function mount(root, ctx) {
 
   const finish = (ms = 260) => { if (finished) return; finished = true; ctx.timeout(() => { if (ctx.fsm.state === 'bag') ctx.back(); }, ms); };
   // «ADDED» stays until the thank-you has run through its languages and rested on «شكرًا» (owner, 2026-12-17)
-  const THANKS_STEP = 140, ADDED_MS = THANKS_STEP * (V.THANKS.length - 1) + 450;
+  // (guarded: a room left open across a deploy can pair this file with an older cover.js that has no THANKS)
+  const THANKS_STEP = 140, ADDED_MS = THANKS_STEP * Math.max(0, (V.THANKS?.length ?? 1) - 1) + 450;
   /** «ADDED»: lives on #app (this overlay unmounts at finish()), opening as a circle from the button that was tapped. */
   const from = document.activeElement?.getBoundingClientRect?.();
   function showAdded(closing) {
@@ -68,7 +69,7 @@ export async function mount(root, ctx) {
       h('p', { class: 'v-added__thanks', lang: 'ar', dir: 'rtl', 'aria-hidden': 'true' }));
     ctx.regions.app.append(el);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('is-less-motion');
-    el.stopThanks = V.playThanks(el.querySelector('.v-added__thanks'), { stepMs: THANKS_STEP, still });
+    el.stopThanks = V.playThanks?.(el.querySelector('.v-added__thanks'), { stepMs: THANKS_STEP, still });
     return el;
   }
   const cancel = () => { ctx.store.set({ bag: { ...ctx.store.get('bag'), status: 'idle' } }); finish(0); };
