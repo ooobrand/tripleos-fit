@@ -3,9 +3,10 @@
  *
  *   const bridge = createBridge({ embed, parentOrigin, storeUrl, handshake });
  *   bridge.ready()                         child → parent 'ready' (parent answers 'init')
- *   bridge.onInit(fn)                      fn({ productId, lang, currency, cartCount })
+ *   bridge.onInit(fn)                      fn({ productId, lang, currency, cartCount, pull })   pull: the loader moves its sheet
  *   await bridge.addToCart({ productId, options, frameId, colorwayId })  → { ok, error?, via: 'bridge'|'deeplink'|'none' }
  *   bridge.openProduct(productId) · bridge.openCart() · bridge.event('facefit_open'|'facefit_complete'|'facefit_add_to_cart') · bridge.close()
+ *   bridge.drag(dy) · bridge.drop(close)   the room pulled down to close (app/ui/pull.js → embed/loader.js)
  *   await bridge.pageUrl()                 the store page's own URL (loader reply), for «Copy link» in in-app browsers
  *   bridge.storeUrl                        the validated store base for standalone deep links (or null)
  *
@@ -127,7 +128,7 @@ export function createBridge({ embed = false, parentOrigin = null, storeUrl = BR
     } else if (d.type === 'init') {
       init = { productId: p.productId != null && PRODUCT_ID.test(String(p.productId)) ? String(p.productId) : null,
         lang: p.lang === 'en' ? 'en' : p.lang === 'ar' ? 'ar' : null, currency: typeof p.currency === 'string' ? p.currency.slice(0, 3) : 'SAR',
-        cartCount: Number.isFinite(p.cartCount) ? p.cartCount : null };
+        cartCount: Number.isFinite(p.cartCount) ? p.cartCount : null, pull: p.pull === 1 };
       for (const fn of [...initFns]) { try { fn(init); } catch { /* ignore */ } }
     } else if (d.type === 'addToCartResult') {
       const r = pending.get(p.requestId);
@@ -208,6 +209,9 @@ export function createBridge({ embed = false, parentOrigin = null, storeUrl = BR
     },
     event(name) { return EVENTS.includes(name) ? post('event', { name }, { queueable: true }) : false; },
     close() { return post('close', {}); },
+    /** The room pulled down like a phone's sheet (app/ui/pull.js): the store's loader moves its sheet, then closes it. */
+    drag(dy) { return post('drag', { dy: Math.max(0, Math.round(+dy || 0)) }); },
+    drop(close) { return post('drop', { close: !!close }); },
     destroy() { if (embedded && win.removeEventListener) win.removeEventListener('message', onMessage); for (const r of pending.values()) clearTimeout(r.timer); pending.clear(); initFns.clear(); queue.length = 0; },
   };
 }

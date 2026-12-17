@@ -14,6 +14,7 @@ import { createBridge, resolveParentOrigin, validStoreUrl, BRIDGE_CONFIG } from 
 import * as C from './ui/components.js';
 import { createRouter } from './ui/router.js';
 import { createStage } from './stage.js';
+import { installPull } from './ui/pull.js';
 import { createCamera, detectInApp, permissionState } from '../vision/camera.js';
 import { preconnect, preloadModule, prefetchWithProgress, MP_BUNDLE, MP_BUNDLE_SRI, MP_WASM, MODEL_SOURCES } from '../vision/net.js';
 
@@ -251,6 +252,8 @@ async function boot() {
 
   const services = { tracker, camera, stage, engine, engineReady, tryon, render, bridge, memory, analyze, env, pixels: () => stageDeps.pixels,
     permissionState, storage: LS, setAudience, setType, setReports, warmup };
+  // in the store: pull the room down to close it, like a phone's sheet (app/ui/pull.js · embed/loader.js)
+  installPull({ el: regions.app, bridge, beforeClose: () => stage.stopCamera?.('exit') });
 
   // ── chrome ──────────────────────────────────────────────────────────────────────────────────
   const LEAVE_STATES = ['scan', 'analyze', 'results', 'tryon', 'detail', 'bag'];
