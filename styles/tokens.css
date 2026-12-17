@@ -1,0 +1,213 @@
+/* =====================================================================
+   Triple O's · البروفة — Design Tokens v1.1  (dark-only world)
+   = docs/03 §4.3 with the docs/03a §7 diff applied (light is the accent; the
+   camera-live pip is the only chromatic signal in the chrome) + 03a §1 OOO geometry.
+   Rule (03a §12.2): no brand-UI colour outside this file is ever chromatic except
+   --rec (pip), --measure (brass = numbers) and --attn (amber = attention).
+   ===================================================================== */
+:root{
+  color-scheme: dark;
+
+  /* ---------- Primitive palette ---------- */
+  --kohl-950:#060505;  --kohl-900:#0B0A09;  --kohl-800:#15130F;
+  --kohl-700:#211E18;  --kohl-600:#2C2821;  --kohl-500:#3A362E;
+  --bone-50:#F5F1E9;   --bone-100:#ECE5D8;  --bone-300:#D6CCBA;
+  --ash-300:#A39B8F;   --ash-400:#948C80;   --ash-600:#675F54;
+  --rec-500:#FF4D1C;   --rec-700:#C2320A;            /* camera-live pip ONLY */
+  --brass-400:#C9A96E; --brass-700:#7A5C26;
+  --amber-400:#FFB547; --amber-700:#8A5A00;
+  --ringlight:#FFF8EE;
+
+  /* alpha helpers */
+  --bone-a06:rgba(245,241,233,.06); --bone-a10:rgba(245,241,233,.10);
+  --bone-a12:rgba(245,241,233,.12); --bone-a24:rgba(245,241,233,.24);
+  --bone-a40:rgba(245,241,233,.40); --bone-a48:rgba(245,241,233,.48);
+  --bone-a60:rgba(245,241,233,.60); --bone-a64:rgba(245,241,233,.64);
+  --bone-a72:rgba(245,241,233,.72);
+  --kohl-a28:rgba(11,10,9,.28);     --kohl-a40:rgba(11,10,9,.40);
+  --kohl-a60:rgba(11,10,9,.60);     --kohl-a72:rgba(11,10,9,.72);
+  --kohl-a85:rgba(11,10,9,.85);     --kohl-a92:rgba(11,10,9,.92);
+  --rec-a35:rgba(255,77,28,.35);
+  --brass-a40:rgba(201,169,110,.40);
+
+  /* ---------- Semantic ---------- */
+  --bg:var(--kohl-900);
+  --surface-1:var(--kohl-800);
+  --surface-2:var(--kohl-700);
+  --surface-3:var(--kohl-600);
+  --text-1:var(--bone-50);          /* 17.6:1 on bg                     */
+  --text-2:var(--ash-300);          /* 7.2:1 on bg, 6.0:1 on surface-2  */
+  --text-3:var(--ash-400);          /* meta only, bg/surface-1 (≥5.6:1) */
+  --text-disabled:var(--ash-400);
+  --line:var(--bone-a12);
+  --line-strong:var(--bone-a24);
+  --ring-idle:var(--bone-a60);
+  --tick-idle:var(--bone-a24);
+  --accent:var(--bone-50);          /* light is the accent               */
+  --accent-hover:var(--bone-100);   /* kohl label 15.8:1                 */
+  --on-accent:var(--kohl-900);      /* 17.6:1                            */
+  --measure:var(--brass-400);       /* 8.8:1 on bg — numbers only        */
+  --warn:var(--amber-400);          /* 11.3:1 on bg                      */
+  --attn:var(--amber-400);          /* = --warn; always with the Off-Register O */
+  --rec:var(--rec-500);             /* camera-live pip, nothing else     */
+  --scrim-stage:var(--kohl-a85);
+  --scrim-modal:rgba(6,5,5,.60);
+  --smoked-fill:var(--kohl-a72);
+  --smoked-fallback:var(--kohl-a92);
+  --smoked-filter:blur(20px) brightness(.6) saturate(.7);
+  --specular:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.06) 50%,transparent 60%);
+  --spotlight:radial-gradient(circle at 50% 40%,var(--bone-a06),transparent 60%);
+  --vignette-top:linear-gradient(to bottom,var(--kohl-a60),transparent 140px);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-opacity:.05;
+
+  /* ---------- Demo catalogue: lens tints & finishes (product colours, not brand UI) ---------- */
+  --tint-smoke:rgba(43,42,39,.78);
+  --tint-amber:linear-gradient(180deg,rgba(140,90,31,.78),rgba(217,162,91,.55));
+  --tint-olive:rgba(62,74,58,.76);
+  --tint-rose:rgba(201,144,132,.55);
+  --tint-clear:rgba(255,255,255,.06);
+  --finish-kohl:#0E0D0C;
+  --finish-tortoise-base:#3B2416; --finish-tortoise-spot:#9A5B2A;
+  --finish-crystal:rgba(236,229,216,.35);
+  --finish-brass:linear-gradient(180deg,#D9BE86,#9C7A3E);
+  --finish-ember:#C2462B;           /* product lacquer, matches engine/catalog.js 'ember' */
+
+  /* ---------- Typography ---------- */
+  --font-display:"Reem Kufi","Readex Pro",system-ui,sans-serif;
+  --font-ui:"Readex Pro",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --font-serif:"Instrument Serif",ui-serif,Georgia,serif;
+  --font-mono:"DM Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+
+  --fs-display-xl:56px;  --lh-display-xl:1.15;  /* persona name        */
+  --fs-display:40px;     --lh-display:1.2;      /* intro headline      */
+  --fs-h1:30px;          --lh-h1:1.3;           /* act & screen titles */
+  --fs-h2:22px;          --lh-h2:1.4;
+  --fs-body:17px;        --lh-body:1.7;
+  --fs-small:14px;       --lh-small:1.6;
+  --fs-label:13px;       --lh-label:1.4;        /* min Arabic size     */
+  --fs-surtitle:15px;    --lh-surtitle:1.3;     /* EN italic under AR  */
+  --fs-read-xl:34px;     --fs-read:20px;
+  --fs-annot:13px;       --fs-micro:11px;       /* mono Latin caps only */
+  --lh-read:1;
+  --fw-light:300; --fw-regular:400; --fw-medium:500; --fw-semibold:600;
+  --track-caps:.12em;
+
+  /* ---------- Space & layout ---------- */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px;
+  --sp-6:32px; --sp-7:48px; --sp-8:64px; --sp-9:96px;
+  --gutter:20px;
+  --content-max:560px;
+  --o-module:calc((min(100vw, var(--content-max)) - 2 * var(--gutter)) / 3.41);   /* tray = the mark: 102.6px @390 */
+  --o-gap:calc(var(--o-module) * .205);                                              /* 21.0px @390 */
+  --card-w:calc((min(100vw, var(--content-max)) - 2 * var(--gutter) - 16px) / 3);   /* rail cards keep 111.3px */
+  --o-header:20px;
+  --header-h:56px;
+  --tap:48px;
+  --btn-h:56px;
+  --btn-h-compact:48px;
+  --chip-h:44px;
+  --icon-btn:44px;
+  --aperture-d:min(78vw, 46dvh, 440px);        /* 304px @390×844 */
+  --aperture-cy:40%;
+  --portal-d:min(60vw, 280px);                 /* S7 portal, 234px */
+  --sheet-notch-r:30px;
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-s:env(safe-area-inset-right,0px);     /* start side in RTL */
+  --safe-e:env(safe-area-inset-left,0px);
+
+  /* ---------- Radii (two only + true circle) ---------- */
+  --r-0:0;
+  --r-O:9999px;
+  --r-circle:50%;
+
+  /* ---------- Strokes ---------- */
+  --stroke-hair:1px; --stroke-ui:1.5px; --stroke-ring:2px;
+
+  /* ---------- OOO geometry (ratios of outer Ø D; 03a §1.2 MEASURED master = ooo-logo-original.png, T-30) ----------
+     stroke .054 · slit .238 · gap .205 (pitch 1.205, mark 3.41 D) · eye-O slit centred .033 D BELOW the centre, so the
+     H cuts sit at 41.4 % / 65.2 % of the O; the midline O (V) is centred: 38.1 % / 61.9 %. app/ui/ooo.js is the JS twin. */
+  --o-stroke-ratio:.054; --o-stroke-min:1.5px; --o-slit-ratio:.238; --o-gap-ratio:.205;
+  --o-pitch-ratio:1.205; --ooo-aspect:3.41; --o-cut-a:41.4%; --o-cut-b:65.2%; --o-cut-va:38.1%; --o-cut-vb:61.9%;
+  --o-slit-offset:.033;                            /* the eye-O slit centre below the O centre, in D */
+  --o-aa:.35px;                                   /* the ring's inner-edge ramp (base.css .o > i) */
+
+  /* ---------- Elevation (no soft drop shadows on stage) ---------- */
+  --shadow-0:none;
+  --inset-top:inset 0 1px 0 var(--bone-a10);
+  --shadow-sheet:0 -1px 0 var(--bone-a10), 0 -24px 48px -16px rgba(0,0,0,.6);
+  --shadow-float:0 0 0 1px var(--bone-a10), 0 12px 32px -12px rgba(0,0,0,.65);
+  --glow-rec:0 0 8px 0 var(--rec-a35);
+  --focus-ring:0 0 0 2px var(--kohl-900), 0 0 0 4px var(--bone-50);   /* visible on the bone pill too */
+
+  /* ---------- Motion ---------- */
+  --ease-iris:cubic-bezier(.7,0,.2,1);         /* apertures, wipes   */
+  --ease-couture:cubic-bezier(.16,1,.3,1);     /* settles, sheets    */
+  --ease-drop:cubic-bezier(.3,1.4,.5,1);       /* lens drop, pops    */
+  --ease-standard:cubic-bezier(.4,0,.2,1);
+  --ease-in:cubic-bezier(.5,0,.75,0);
+  --ease-lock:cubic-bezier(.34,1.56,.64,1);    /* upgraded below     */
+  --d-tick:120ms; --d-quick:240ms; --d-base:420ms; --d-stage:720ms; --d-act:1200ms;
+  --d-breath:2400ms;
+  --dir:-1;                                    /* RTL: motion toward inline-end = −x */
+
+  /* ---------- Z layers ---------- */
+  --z-video:0; --z-overlay:10; --z-chrome:20; --z-sheet:30; --z-toast:40; --z-dialog:50;
+}
+
+@supports (animation-timing-function: linear(0, 1)){
+  :root{ --ease-lock:linear(0, .36 8%, .83 18%, 1.05 28%, 1.02 38%, .99 50%, 1); }
+}
+
+/* English: Latin optical sizes (Arabic ÷ 1.1) + editorial display */
+:root[lang="en"]{
+  --dir:1;
+  --font-display:"Instrument Serif",ui-serif,Georgia,serif;
+  --fs-display-xl:52px; --fs-display:38px; --fs-h1:28px; --fs-h2:20px;
+  --fs-body:16px; --lh-body:1.5; --fs-small:13px; --fs-label:12px;
+  --safe-s:env(safe-area-inset-left,0px); --safe-e:env(safe-area-inset-right,0px);
+}
+
+/* Tablet (03 §9) */
+@media (min-width:600px) and (max-width:1023px){
+  :root{ --aperture-d:min(60vw, 46dvh, 440px); }
+}
+
+/* Desktop */
+@media (min-width:1024px){
+  :root{
+    --gutter:32px;
+    --fs-display-xl:clamp(56px, 3vw + 24px, 80px);
+    --fs-display:clamp(40px, 2vw + 20px, 56px);
+    --fs-h1:34px;
+    --aperture-d:min(62vh, 520px);
+    --o-module:120px;
+    --header-h:64px;
+  }
+}
+
+/* Accessibility */
+@media (prefers-contrast: more){
+  :root{ --line:var(--bone-a40); --line-strong:var(--bone-a60); --text-2:var(--bone-100);
+         --text-3:var(--ash-300); --smoked-fill:var(--kohl-a92); --tick-idle:var(--bone-a40); }
+}
+@media (prefers-reduced-motion: reduce){
+  :root{ --d-base:200ms; --d-stage:200ms; --d-act:200ms; }
+}
+/* In-app «حركة أقل» / "Less motion" switch (03 §12.1) mirrors the media query */
+:root.is-less-motion{ --d-base:200ms; --d-stage:200ms; --d-act:200ms; }
+
+/* Ring-Light mode (§8 F4) — functional light surface */
+.is-ringlight{
+  --bg:var(--ringlight); --scrim-stage:var(--ringlight);
+  --text-1:var(--kohl-900);  /* 18.8:1 */
+  --text-2:var(--ash-600);   /* 6.0:1  */
+  --line:rgba(11,10,9,.14);  --line-strong:rgba(11,10,9,.28);
+  --measure:var(--brass-700); --ring-idle:rgba(11,10,9,.5); --tick-idle:rgba(11,10,9,.24);
+  --accent:var(--kohl-900); --accent-hover:var(--kohl-700); --on-accent:var(--bone-50);  /* 17.6:1 */
+  --attn:var(--amber-700); --warn:var(--amber-700);   /* 5.6:1 on ringlight */
+  --rec:var(--rec-700);                               /* 5.3:1 */
+  --focus-ring:0 0 0 2px var(--ringlight), 0 0 0 4px var(--kohl-900);
+  --smoked-fill:rgba(255,248,238,.72); --smoked-fallback:rgba(255,248,238,.92);
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 124 124" width="124" height="124" aria-hidden="true">
+  <!-- Triple O's - ATTENTION glyph ("Off-Register O"): an eye O whose two halves slipped +/-0.12D along the slit.
+       Colour it with var(--attn). Never a logo, never decorative. See docs/03a section 2.3. MASTER geometry (tools/gen-brand.js). -->
+  <g fill="currentColor"><path d="M12.745 41.4A50 50 0 0 1 111.255 41.4L105.763 41.4A44.6 44.6 0 0 0 18.237 41.4Z"/><path d="M-9.634 65.2A50 50 0 0 0 85.634 65.2L79.93 65.2A44.6 44.6 0 0 1 -3.93 65.2Z"/></g>
+</svg>

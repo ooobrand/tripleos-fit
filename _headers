@@ -1,0 +1,21 @@
+# Triple O's FaceFit — deploy headers (Cloudflare Pages / Netlify `_headers` format). docs/05 X-03, X-04.
+#
+# The store origins below (https://ooo.sa https://www.ooo.sa) are the SAME list as
+# app/bridge.js BRIDGE_CONFIG.storeOrigins (e.g. https://tripleos.sa https://www.tripleos.sa). frame-ancestors decides which
+# sites may embed the camera app at all; the bridge then talks only to a listed origin.
+#
+# script-src: no 'unsafe-inline' (index.html has no inline script); 'wasm-unsafe-eval' compiles MediaPipe's wasm.
+# connect-src: downloads only — the MediaPipe CDN, the model on Google storage, our own files. The app uploads nothing,
+#   and odml.pa.googleapis.com (tasks-vision 1.0.x telemetry) is deliberately NOT listed (defence in depth; 0.10.35 has no logger).
+# img-src: our files, canvases (data:/blob:) and the product photos (Salla CDN).
+# tools/serve.js sends these same headers in development (with frame-ancestors opened to localhost stores only).
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.salla.sa; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://ooo.sa https://www.ooo.sa
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
+  Referrer-Policy: strict-origin
+  X-Content-Type-Options: nosniff
+
+/embed/loader.js
+  Cache-Control: public, max-age=300
+  Access-Control-Allow-Origin: *

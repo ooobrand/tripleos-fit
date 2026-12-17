@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="O">
+  <!-- Triple O's - single O, horizontal slit (the eye O). MASTER geometry: outer diameter 100, stroke 5.4,
+       slit 23.8 with flat cuts, centred 3.3 below the O centre (cuts at y 41.4 / 65.2). See docs/03a section 1. -->
+  <g fill="currentColor"><path d="M0.745 41.4A50 50 0 0 1 99.255 41.4L93.763 41.4A44.6 44.6 0 0 0 6.237 41.4Z"/><path d="M2.366 65.2A50 50 0 0 0 97.634 65.2L91.93 65.2A44.6 44.6 0 0 1 8.07 65.2Z"/></g>
+</svg>

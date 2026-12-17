@@ -1,0 +1,388 @@
+/* =====================================================================
+   Triple O's · البروفة — screens-capture.css
+   S1 intro · S2 prime · S3/S4 scan (+ F3 / F4 / F5 stage modes) · F1–F8 fallbacks.
+   docs/03 S1–S4, §8 · docs/03a §3 (LOCK), §4.4, §4.9 · tokens only (styles/tokens.css), logical properties,
+   class prefixes .intro- .prime- .scan- .fb- (docs/04 §9). Loaded by the capture modules themselves.
+   ===================================================================== */
+
+/* The aperture shrinks smoothly into the Ring-Light (03 §6.2.23): a typed token can transition. */
+@property --aperture-d { syntax:'<length>'; inherits:true; initial-value:304px; }
+#app{ transition:--aperture-d 420ms var(--ease-couture); }
+
+/* =====================================================================
+   S1 · INTRO
+   ===================================================================== */
+.intro{ overflow-x:hidden; }
+.intro-col{ display:flex; flex-direction:column; flex:1 0 auto; min-block-size:100%; text-align:center; }
+.intro-top{ display:flex; flex-direction:column; align-items:center; transition:transform var(--d-base) var(--ease-couture), opacity var(--d-base) var(--ease-couture);
+  padding-block-start:clamp(12px, calc(11dvh - 24px), 120px); }         /* the two S1 choices need the room (docs/05 X-01) */
+
+.intro.is-covered .intro-top{ transform:translateY(calc(-1 * clamp(0px, 8dvh, 80px))); }
+.intro-top > :not(.intro-mark){ transition:filter var(--d-quick) var(--ease-standard); }   /* filter: the reveal animation owns opacity */
+.intro.is-covered .intro-top > :not(.intro-mark){ filter:opacity(0); }   /* only the sign stays above the sheet; nothing peeks through the notch */
+
+/* the signature + its two axes (03a §1.3): pupil line out of the eye O's slits, midline out of O2's */
+.intro-mark{ position:relative; inline-size:calc(70px * var(--ooo-aspect)); block-size:70px; color:var(--text-1); }
+.intro-sig{ display:block; }
+.intro-axes{ position:absolute; inset:0; color:var(--bone-a24); pointer-events:none; direction:ltr; }
+.intro-axes > i{ position:absolute; display:block; transition:transform 600ms var(--ease-couture), opacity 200ms linear; opacity:0; }
+.intro-axes__h{ top:calc(50% + 70px * var(--o-slit-offset)); block-size:7px; margin-block-start:-3.5px;   /* out of the SLIT centre (03a §1.2) */
+  inline-size:max(0px, calc((min(100vw, var(--content-max)) - 2 * var(--gutter) - 70px * var(--ooo-aspect)) / 2 - 2px));
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+    var(--ticks) center / 100% 7px no-repeat,
+    var(--ticks-minor) center / 100% 3px no-repeat; }
+.intro-axes__h--l{ right:calc(100% - 2px); transform:scaleX(0); transform-origin:100% 50%;
+  --ticks:repeating-linear-gradient(to left, currentColor 0 1px, #0000 1px 30px);
+  --ticks-minor:repeating-linear-gradient(to left, currentColor 0 1px, #0000 1px 6px);
+  -webkit-mask:linear-gradient(to left, #000 35%, #0000); mask:linear-gradient(to left, #000 35%, #0000); }
+.intro-axes__h--r{ left:calc(100% - 2px); transform:scaleX(0); transform-origin:0 50%;
+  --ticks:repeating-linear-gradient(to right, currentColor 0 1px, #0000 1px 30px);
+  --ticks-minor:repeating-linear-gradient(to right, currentColor 0 1px, #0000 1px 6px);
+  -webkit-mask:linear-gradient(to right, #000 35%, #0000); mask:linear-gradient(to right, #000 35%, #0000); }
+.intro-axes__v{ left:50%; inline-size:1px; margin-inline-start:-.5px; }
+.intro-axes__v--t{ bottom:calc(100% - 2px); block-size:clamp(16px, 5dvh, 44px); transform:scaleY(0); transform-origin:50% 100%;
+  background:linear-gradient(to top, currentColor, #0000); }
+.intro-axes__v--b{ top:calc(100% - 2px); block-size:clamp(12px, 3.6dvh, 32px); transform:scaleY(0); transform-origin:50% 0;
+  background:linear-gradient(to bottom, currentColor, #0000); }
+.intro-axes.is-on > i{ opacity:1; transform:none; }
+.intro-axes.is-on > .intro-axes__v{ transition-delay:80ms; }
+
+.intro-eyebrow{ display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-block-start:clamp(20px, 3.8dvh, 32px);
+  font:var(--fw-medium) 14px/1.5 var(--font-ui); color:var(--text-2); max-inline-size:34ch; }
+.intro-eyebrow .glyph{ flex:none; }
+.intro-title{ margin-block-start:clamp(14px, 3.6dvh, 40px); color:var(--text-1); letter-spacing:0; }
+.intro-eyebrow + .intro-title{ margin-block-start:10px; }
+.intro-surtitle{ margin-block-start:4px; }
+.intro-body{ margin-block-start:clamp(6px, 1.2dvh, 12px); max-inline-size:30ch; color:var(--text-2);
+  font:var(--fw-regular) var(--fs-body)/var(--lh-body) var(--font-ui); text-wrap:balance; }
+@media (max-height:700px){ .intro-body{ font-size:15px; line-height:1.55; } }
+
+/* S1 choices (X-01): «البروفة لـ» له / لها / للكل (required) · «تدوّر على» طبية / شمسية / الاثنين */
+.intro-choose{ inline-size:100%; max-inline-size:400px; margin-inline:auto; display:grid; gap:clamp(10px, 1.8dvh, 16px);
+  margin-block-start:clamp(16px, 3.2dvh, 36px); text-align:start; }
+.intro-q{ display:grid; gap:6px; }
+.intro-q__label{ font:var(--fw-medium) 13px/1.4 var(--font-ui); color:var(--text-2); padding-inline:4px; }
+.intro-seg{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.intro-seg .seg__opt{ white-space:nowrap; }
+/* what is still missing: one quiet centred line with the Off-Register attention O (03a §2.3), never a bold block */
+.intro-need{ display:flex; align-items:flex-start; justify-content:center; gap:8px; margin-block-start:-2px; padding-inline:8px;
+  font:var(--fw-regular) 13px/1.55 var(--font-ui); color:var(--text-1); text-align:center; text-wrap:balance; animation:fade-in 200ms var(--ease-standard) both; }
+.intro-need[hidden]{ display:none; }
+.intro-need .o{ --D:14px; flex:none; margin-block-start:3px; }
+.intro .o-btn[aria-disabled="true"]{ pointer-events:auto; cursor:default; }     /* a tap explains why it waits */
+.intro-zone{ margin-block-start:auto; padding-block:clamp(12px, 1.6dvh, 32px) calc(8px + var(--safe-b));
+  display:flex; flex-direction:column; gap:4px; inline-size:100%; max-inline-size:400px; margin-inline:auto; }   /* the CTA is as wide as the two choices */
+.intro-pair{ min-block-size:48px; column-gap:0; }
+/* the separator belongs to the second link, and hides when the pair wraps (no orphan «·», X-10 / DX30) */
+.pair__next{ position:relative; margin-inline-start:22px; }
+.pair__next::before{ content:"·"; position:absolute; inset-inline-start:-15px; inset-block-start:50%; translate:0 -50%; color:var(--text-3); text-decoration:none; pointer-events:none; }
+.pair.is-wrapped .pair__next{ margin-inline-start:0; }
+.pair.is-wrapped .pair__next::before{ content:none; }
+.intro-pair .text-link{ padding-inline:4px; }
+.intro-foot{ display:inline-flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; }
+.intro-foot .o{ color:var(--text-3); }
+.intro-foot .intro-erase{ min-block-size:32px; padding-inline:2px; font-size:12px; color:var(--text-3); }
+
+/* the staged reveal (03 §6.2.1: headline 900 · body 1000 · CTA 1100 ms; Arabic never letter-spaced) */
+@keyframes intro-rise{ from{ opacity:0; transform:translateY(8px) } to{ opacity:1; transform:none } }
+.intro.is-first .intro-reveal{ animation:intro-rise 400ms var(--ease-couture) both; animation-delay:calc(900ms + var(--at, 0) * 100ms); }
+.intro.is-quick .intro-reveal{ animation:intro-rise 400ms var(--ease-couture) both; animation-delay:calc(160ms + var(--at, 0) * 60ms); }
+.intro.is-skipped .intro-reveal{ animation:none; opacity:1; transform:none; }
+.intro.is-skipped .intro-axes > i{ transition:none; }
+
+/* «كيف تشتغل؟» sheet */
+.intro-how{ --stack-gap:var(--sp-5); }
+.intro-how__list{ display:grid; gap:var(--sp-4); }
+.intro-how__item{ display:grid; grid-template-columns:28px 1fr; gap:var(--sp-3); align-items:start; color:var(--text-2);
+  font:var(--fw-regular) 15px/1.65 var(--font-ui); }
+.intro-how__item b{ color:var(--text-1); }
+.intro-how__o{ display:grid; place-items:center; block-size:1.65em; color:var(--text-1); }
+.intro-how__switches{ display:grid; border-block:1px solid var(--line); }
+.intro-how__switches > .switch + .switch{ border-block-start:1px solid var(--line); }
+
+/* =====================================================================
+   S2 · PRIME (auto-height lens-port sheet over S1)
+   ===================================================================== */
+.prime{ display:flex; flex-direction:column; gap:var(--sp-3); padding-block-start:0; }
+.prime-lockwrap{ display:grid; place-items:center; margin-block:2px 0; }
+.prime-lock{ display:block; overflow:visible; color:var(--bone-50); inline-size:60px; block-size:74px; }
+.prime-lock__o path{ fill:currentColor; }
+.prime-lock__shackle{ fill:none; stroke:currentColor; stroke-linecap:butt; transition:transform 240ms var(--ease-lock); }
+.prime-lock.is-open .prime-lock__shackle{ transform:translateY(-7px); }
+.prime-title{ text-align:center; margin-block:-6px 0; font-size:var(--fs-h2); line-height:var(--lh-h2); }
+.prime-list{ display:grid; gap:6px; margin-block-start:0; }
+.prime-b{ display:grid; grid-template-columns:16px 1fr; gap:var(--sp-3); align-items:start;
+  font:var(--fw-regular) 15px/1.55 var(--font-ui); color:var(--text-1); }
+.prime-b > .o{ margin-block-start:calc((1.55em - 16px) / 2); color:var(--text-2); }
+.prime-legal{ font:var(--fw-regular) 12px/1.55 var(--font-ui); color:var(--text-3); }
+.prime-legal .text-link{ display:inline; min-block-size:0; padding:0; font-size:inherit; }
+.prime-cta{ display:grid; gap:6px; margin-block-start:var(--sp-1); position:sticky; inset-block-end:calc(-1 * (var(--sp-4) + var(--safe-b))); z-index:2;
+  padding-block:10px calc(6px + var(--safe-b)); margin-block-end:calc(-1 * var(--safe-b)); background:linear-gradient(to top, var(--surface-1) 78%, transparent); }
+.prime-qs{ display:grid; gap:12px; padding:12px 14px; border:1px solid var(--line); background:var(--surface-2); }
+.prime-qs__t{ font:var(--fw-medium) 12px/1.4 var(--font-ui); color:var(--text-2); }
+.prime-qs .q-row + .q-row{ padding-block-start:10px; border-block-start:1px solid var(--line); }
+.prime-qs .q-row__q{ font-size:15px; }
+.prime-qs .choice-chip{ block-size:40px; min-block-size:44px; }
+@media (max-height:760px){ .prime-b{ font-size:14px; } .prime-lock{ inline-size:48px; block-size:60px; } .prime-qs{ padding:10px 12px; gap:10px; } }
+.prime-hint{ text-align:center; font:var(--fw-regular) var(--fs-small)/var(--lh-small) var(--font-ui); color:var(--text-2); min-block-size:1.6em; }
+
+/* =====================================================================
+   S3 / S4 · SCAN — stage instruments (stageLayer, view px, not mirrored)
+   ===================================================================== */
+.scan-ret,.scan-meas,.scan-labels,.scan-zoe,.scan-axis{ position:absolute; inset:0; pointer-events:none; }
+.scan-meas{ inline-size:100%; block-size:100%; overflow:visible; }
+
+/* LOCK reticle (03a §3.3 settling): follow live 120 ms · into the detent 160 ms ease-lock · O2 pin 220 ms ease-lock */
+.scan-ret .reticle--live .o{ transition:transform 120ms var(--ease-standard), color 160ms var(--ease-standard), opacity 240ms var(--ease-standard); }
+.scan-ret.is-settling .reticle--live .o:not(.o--v){ transition-duration:160ms, 160ms, 240ms; transition-timing-function:var(--ease-lock), var(--ease-standard), var(--ease-standard); }
+.scan-ret.is-settling-o2 .reticle--live .o--v{ transition-duration:220ms, 160ms, 240ms; transition-timing-function:var(--ease-lock), var(--ease-standard), var(--ease-standard); }
+.scan-ret.is-snap .reticle--live .o{ transition:none !important; }
+.scan-ret.is-s4 .reticle--target:not(.is-breathing){ opacity:0; }        /* in S4 the ghost returns only when the face is lost */
+.scan-ret.is-near .reticle--target{ color:var(--bone-a24); }
+.scan-ret.is-near .reticle--target .o{ --w:1px; }
+.scan-ret.is-o2-off .reticle--target .o--v{ opacity:0; }
+
+/* Act I landmark dots (03 S4): 39 engine dots, bone@40 %, never a mesh */
+.scan-dot{ opacity:0; transition:opacity 240ms var(--ease-standard); }
+.scan-dot.is-on{ opacity:1; }
+.scan-dots{ transition:opacity 240ms var(--ease-standard); }
+.scan-dot.is-clip{ opacity:0 !important; }        /* X-16: a dot outside the aperture circle is not drawn (DX18) */
+.scan-dots.is-quiet{ opacity:.55; }
+.scan-dots.is-gone{ opacity:0; }
+
+/* Act II: iris ruler circles (brass, data-bound) + on-face dimension lines + odometers */
+.scan-iris{ transition:opacity 240ms var(--ease-standard); }
+.scan-iris-c{ animation:fade-in 320ms var(--ease-standard) both; }
+.scan-cals,.scan-labels{ transition:opacity 240ms var(--ease-standard); }
+.scan-iris.is-hidden,.scan-cals.is-hidden,.scan-labels.is-hidden{ opacity:0; }
+.scan-cal-line{ stroke:var(--measure); stroke-width:1; transform-box:fill-box; transform-origin:center;
+  animation:cal-grow 480ms var(--ease-couture) var(--delay, 0ms) both; }
+.scan-cal-ext{ stroke:var(--brass-a40); stroke-width:1; stroke-dasharray:2 3; animation:fade-in 320ms var(--ease-standard) var(--delay, 0ms) both; }
+.scan-cal-end{ fill:none; stroke:var(--measure); stroke-width:1.5; transform-box:fill-box; transform-origin:center;
+  animation:cal-pop 160ms var(--ease-drop) calc(var(--delay, 0ms) + 400ms) both; }
+.scan-cal-lab{ position:absolute; left:0; top:0; display:inline-flex; align-items:center; block-size:22px; padding-inline:8px;
+  border-radius:var(--r-O); background:var(--kohl-a72); box-shadow:var(--inset-top); direction:ltr; unicode-bidi:isolate;
+  font:var(--fw-medium) 13px/1 var(--font-mono); color:var(--measure); white-space:nowrap; font-variant-numeric:tabular-nums;
+  animation:fade-in 200ms var(--ease-standard) calc(var(--delay, 0ms) + 400ms) both; will-change:transform; }
+.odo__win{ display:inline-block; block-size:1em; overflow:hidden; line-height:1; }
+.odo__col{ display:flex; flex-direction:column; transform:translateY(calc(var(--d, 0) * -1em));
+  transition:transform 600ms var(--ease-couture) calc(var(--k, 0) * 40ms); }
+.odo__col > span{ display:block; block-size:1em; line-height:1; }
+.odo__ch{ display:inline-block; line-height:1; }
+.scan-cal-lab.is-instant .odo__col{ transition:none; }
+
+/* Act III zoetrope: the engine's real candidates, 1.5 px bone@35 %, landing on O¹ at 2 px bone-50 */
+.scan-zoe__f{ position:absolute; left:0; top:0; transform-origin:0 0; color:var(--bone-50); opacity:0; will-change:transform, opacity; }
+.scan-zoe__f > svg{ display:block; inline-size:100%; block-size:100%; overflow:visible; }
+.scan-zoe__f path{ vector-effect:non-scaling-stroke; stroke-width:1.5px; }
+.scan-zoe__f.is-on{ opacity:.35; }
+.scan-zoe__f.is-final{ opacity:1; }
+.scan-zoe__f.is-final path{ stroke-width:2px; }
+.scan-zoe__f.is-out{ opacity:0; transition:opacity 200ms var(--ease-standard); }
+.scan-zoe__f.is-fade-in{ animation:fade-in 400ms var(--ease-standard) both; }
+
+/* the LOCK axis (03a §3.1: the aperture's 12/6 o'clock gaps, the reticle's O2 slit and the header's O2 slit share x = 50 %) */
+.scan-axis > i{ position:absolute; left:50%; inline-size:1px; margin-inline-start:-.5px; background:var(--bone-a60); opacity:0; }
+.scan-axis__top{ top:calc(var(--safe-t) + var(--header-h) / 2 + 14px);
+  block-size:max(0px, calc(var(--aperture-cy) - var(--aperture-d) / 2 + 10px - var(--safe-t) - var(--header-h) / 2 - 14px));
+  transform-origin:50% 100%; }
+.scan-axis__bot{ top:calc(var(--aperture-cy) + var(--aperture-d) / 2 - 10px); block-size:44px; transform-origin:50% 0;
+  -webkit-mask:linear-gradient(#000 40%, #0000); mask:linear-gradient(#000 40%, #0000); }
+@keyframes scan-axis{ 0%{ opacity:1; transform:scaleY(0) } 38%{ opacity:1; transform:none } 100%{ opacity:0; transform:none } }
+.scan-axis.is-on > i{ animation:scan-axis 900ms var(--ease-couture) 120ms both; }
+
+/* Shutter Bloom (03 §6.2.4): six kohl blades inside the aperture, opening hexagon → circle */
+.scan-shutter{ position:absolute; left:50%; top:var(--aperture-cy); inline-size:var(--aperture-d); block-size:var(--aperture-d);
+  translate:-50% -50%; clip-path:circle(50%); overflow:hidden; display:none; pointer-events:none; }
+.scan-shutter.is-on{ display:block; }
+.scan-shutter rect{ fill:var(--kohl-800); stroke:var(--bone-a12); stroke-width:1; vector-effect:non-scaling-stroke; }
+.scan-tri{ position:absolute; left:50%; top:var(--aperture-cy); translate:-50% -50%; color:var(--bone-50);
+  opacity:0; transition:opacity var(--d-quick) var(--ease-standard); pointer-events:none; line-height:0; }
+.scan-tri.is-on{ opacity:1; }
+.scan.is-under .scan-bottom{ opacity:0; pointer-events:none; transition:opacity var(--d-quick) var(--ease-standard); }
+.ap-instruments.is-paused .ap-ring{ border-color:var(--bone-a40); }       /* face lost in S4: the ring desaturates */
+
+/* =====================================================================
+   S3 / S4 · SCAN — the block under the aperture (03 S3/S4 layout: 524 checks · 572 chip · 700 slot · 790 line)
+   ===================================================================== */
+.scan-bottom{ position:absolute; inset-inline:0; inset-block-start:calc(var(--aperture-cy) + var(--aperture-d) / 2 + clamp(16px, 3.6dvh, 30px));
+  inset-block-end:0; display:flex; flex-direction:column; align-items:center; gap:clamp(6px, 1.4dvh, 12px); text-align:center;
+  padding-inline:var(--gutter); padding-block-end:calc(var(--safe-b) + 12px); pointer-events:none; }
+.scan-bottom > *{ pointer-events:auto; }
+.scan-head{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+.scan[data-view="s3"] .scan-head{ display:contents; }
+.scan-title{ font:var(--fw-medium) var(--fs-h1)/var(--lh-h1) var(--font-display); color:var(--text-1); }
+.scan[data-view="load"] .scan-title{ font:var(--fw-regular) var(--fs-body)/1.5 var(--font-ui); color:var(--text-2);
+  animation:fade-in 320ms var(--ease-standard) both; }
+.scan-sub{ font:var(--fw-regular) 15px/1.5 var(--font-ui); color:var(--text-2); }
+.scan-pct{ font:var(--fw-medium) 13px/1 var(--font-mono); color:var(--measure); }
+.scan-note{ font:var(--fw-regular) 13px/1.5 var(--font-ui); color:var(--text-3); max-inline-size:32ch; }
+.scan-checks{ display:flex; align-items:center; justify-content:center; gap:22px; min-block-size:32px; }
+.scan-checks .check-item{ transition:color var(--d-quick) var(--ease-standard); }
+.scan-checks .check-item.is-unknown{ opacity:.5; }
+.scan-checks .check-item__val{ color:var(--measure); }
+.scan-f3{ inline-size:100%; max-inline-size:350px; padding:14px 18px; display:grid; gap:10px; text-align:start;
+  animation:chip-in var(--d-quick) var(--ease-couture) both; }
+.scan-f3__list{ display:grid; gap:8px; }
+.scan-f3__list li{ display:flex; align-items:center; gap:10px; font:var(--fw-medium) 15px/1.4 var(--font-ui); color:var(--bone-50); }
+.scan-f3__list .o{ color:var(--bone-a72); }
+.scan-f3__wink{ font:var(--fw-regular) 14px/1.5 var(--font-ui); color:var(--text-2); }
+.scan-spacer{ flex:1 1 auto; min-block-size:0; }
+.scan-bottom .g-chip-host:empty{ min-block-size:0; }          /* the chip area only takes room when a chip is due */
+.scan-slot{ display:flex; align-items:center; justify-content:center; inline-size:100%; max-inline-size:350px; min-block-size:clamp(44px, 6.6dvh, 56px); }
+@media (max-height:720px){ .scan-slot .ring-btn{ block-size:var(--btn-h-compact); } .scan-title{ font-size:var(--fs-h2); line-height:var(--lh-h2); } }
+.scan-slot:empty{ visibility:hidden; }
+.scan-ringbtn{ background:var(--kohl-a72); color:var(--text-1); }         /* over the scrim: no extra backdrop-filter (≤ 3) */
+.scan-ringbtn .icon{ color:var(--text-2); }
+.scan-cal{ min-block-size:1.5em; }
+.scan-cal:lang(ar){ font:var(--fw-regular) 13px/1.5 var(--font-ui); letter-spacing:0; }   /* Arabic never below 13 px (03 §12.1) */
+.scan-cal:lang(ar) bdi{ font-family:var(--font-mono); font-size:12px; }
+.scan-cal bdi{ direction:ltr; }
+.scan[data-view="load"] .scan-cal,.scan[data-view="s3"] .scan-cal{ display:none; }
+
+/* F4 · Ring-Light: the scrim is the light source; chrome and copy flip to kohl (03 F4, 03a §7) */
+#app.is-ringlight{ --aperture-d:min(66vw, 40dvh, 440px); }
+@media (min-width:1024px){ #app.is-ringlight{ --aperture-d:min(52vh, 440px); } }
+.is-ringlight .chrome{ background:none; }
+.is-ringlight .tally,.is-ringlight .icon-btn,.is-ringlight .g-chip,.is-ringlight .toast,.is-ringlight .toast__action{ color:var(--text-1); }
+.is-ringlight .hdr-progress .o{ color:rgba(11,10,9,.4); }
+.is-ringlight .hdr-progress .o.is-active,.is-ringlight .hdr-progress .o.is-done{ color:var(--kohl-900); }
+.is-ringlight .ap-bezel .tick.is-lit{ stroke:var(--kohl-900); }
+.is-ringlight .ap-instruments.is-locked .ap-ring{ border-color:var(--kohl-900); }
+.is-ringlight .ap-orbit path{ stroke:var(--kohl-900); }
+.is-ringlight .scan-ringbtn{ background:var(--smoked-fill); border-color:var(--line-strong); }
+.is-ringlight .scan-f3__list li{ color:var(--text-1); }
+.is-ringlight .scan-cal-lab{ background:var(--kohl-a72); }
+
+/* =====================================================================
+   F1–F8 · FALLBACKS
+   ===================================================================== */
+.fb-col{ display:flex; flex-direction:column; gap:var(--sp-4); margin-block:auto; padding-block:var(--sp-6) calc(var(--sp-5) + var(--safe-b)); }
+.fb-head{ margin-block-end:var(--sp-1); }
+.fb-head .o{ margin-block-end:2px; }
+.fb-title{ text-align:center; text-wrap:balance; }
+.fb-col--unsupported .fb-title{ font-size:var(--fs-h2); line-height:var(--lh-h2); max-inline-size:26ch; margin-inline:auto; }
+.fb-body{ text-wrap:pretty; max-inline-size:34ch; margin-inline:auto; }
+.fb-actions{ display:grid; gap:var(--sp-3); margin-block-start:var(--sp-2); }
+.fb-note{ display:flex; align-items:center; justify-content:center; gap:8px; text-align:center;
+  font:var(--fw-regular) 13px/1.5 var(--font-ui); color:var(--text-3); }
+.fb-note .o{ flex:none; }
+.fb-wink{ margin-inline:auto; max-inline-size:32ch; padding:12px 16px; border:1px solid var(--line); text-align:center;
+  font:var(--fw-medium) 15px/1.6 var(--font-ui); color:var(--text-1); }
+.fb-clip{ position:fixed; inset-block-start:-100px; opacity:0; }
+
+/* F1 pointer: a 24 px eye O bobbing 6 px toward the app's ⋯ corner (03a §4.9) */
+.fb-pointer{ position:fixed; z-index:calc(var(--z-chrome) + 1); inset-block-start:calc(var(--safe-t) + 10px);
+  display:grid; justify-items:center; gap:0; color:var(--bone-50); pointer-events:none;
+  animation:fb-bob 1200ms var(--ease-standard) infinite alternate; }
+.fb-pointer--end{ inset-inline-end:76px; }
+.fb-pointer--start{ inset-inline-start:76px; }
+.fb-pointer__line{ display:block; inline-size:1px; block-size:14px; margin-block-end:4px; background:linear-gradient(to top, var(--bone-a60), #0000); }
+@keyframes fb-bob{ from{ transform:translateY(0) } to{ transform:translateY(-6px) } }
+
+/* F2 platform path: numbered by slit O's, the last one Solid (the destination) */
+.fb-path{ display:grid; gap:0; margin-inline:auto; max-inline-size:32ch; inline-size:100%; padding:12px 16px; border:1px solid var(--line); }
+.fb-path__step{ position:relative; display:grid; grid-template-columns:20px 1fr; gap:12px; align-items:start; padding-block:6px;
+  font:var(--fw-regular) 15px/1.5 var(--font-ui); color:var(--text-1); text-align:start; }
+.fb-path__n{ display:grid; place-items:center; block-size:1.5em; color:var(--text-2); }
+.fb-path__step:not(:last-child)::after{ content:""; position:absolute; inset-inline-start:9.5px; inset-block-start:calc(6px + 1.5em - 2px);
+  inline-size:1px; block-size:calc(100% - 1.5em + 4px); background:var(--line-strong); }
+.fb-path__step:last-child .fb-path__n{ color:var(--text-1); }
+
+/* F2 selfie · the portrait window (content clip) inside a V-slit instrument ring */
+.fb-photo-hero{ display:grid; place-items:center; margin-block:var(--sp-2) var(--sp-1); }
+.fb-portrait{ --fb-portrait-d:min(52vw, 30dvh, 220px); position:relative; inline-size:var(--fb-portrait-d); block-size:var(--fb-portrait-d); }
+.fb-portrait__ring{ position:absolute; inset:0; color:var(--bone-a48); transition:color var(--d-quick) var(--ease-standard); }
+.fb-portrait__ring.o{ --w:2px; }
+.fb-portrait__img{ position:absolute; inset:9%; border-radius:50%; background:var(--surface-1) center / cover no-repeat;
+  box-shadow:inset 0 0 0 1px var(--line); transition:opacity var(--d-base) var(--ease-standard); }
+.fb-portrait.has-img .fb-portrait__ring{ color:var(--bone-50); }
+.fb-portrait__spin{ position:absolute; inset:9%; border-radius:50%; display:grid; place-items:center; background:var(--kohl-a60); color:var(--bone-50); }
+.fb-note--center{ max-inline-size:32ch; margin-inline:auto; }
+
+/* F6 · the Fitting without camera: Kohl, the chosen sigil, a lens-port panel per step */
+.fb-col--quiz{ margin-block:0; flex:1 0 auto; min-block-size:100%; padding-block:var(--sp-3) 0; gap:0; }
+.fb-quiz-top{ display:grid; justify-items:center; gap:6px; text-align:center; padding-block:var(--sp-2) var(--sp-5); }
+.fb-sigil{ display:grid; place-items:center; block-size:clamp(56px, 10dvh, 96px); color:var(--text-1); margin-block-end:var(--sp-1); }
+.fb-sigil__in{ display:grid; place-items:center; }
+.fb-sigil .glyph{ inline-size:clamp(56px, 10dvh, 96px); block-size:clamp(56px, 10dvh, 96px); }
+.fb-sigil .o{ --D:clamp(48px, 9dvh, 88px); color:var(--bone-a48); }
+.fb-sigil .o > i{ --w:1.5px; }
+.fb-panel{ margin-block-start:auto; margin-inline:calc(-1 * var(--gutter)); background:var(--surface-1);
+  box-shadow:var(--inset-top), var(--shadow-sheet);
+  -webkit-mask:radial-gradient(circle var(--sheet-notch-r) at 50% 0, #0000 calc(var(--sheet-notch-r) - .5px), #000 var(--sheet-notch-r));
+          mask:radial-gradient(circle var(--sheet-notch-r) at 50% 0, #0000 calc(var(--sheet-notch-r) - .5px), #000 var(--sheet-notch-r)); }
+.fb-panel__body{ padding:calc(var(--sheet-notch-r) + 4px) var(--gutter) calc(var(--sp-4) + var(--safe-b)); }
+.fb-step{ display:grid; gap:var(--sp-4); }
+.fb-panel__row{ display:flex; align-items:center; gap:var(--sp-2); margin-inline-start:-8px; }
+.fb-q{ text-align:start; }
+.fb-col--quiz .persona-grid{ grid-template-columns:repeat(3, 1fr); }
+.fb-col--quiz .persona-card{ aspect-ratio:auto; min-block-size:112px; padding-block:10px; }
+.fb-col--quiz .persona-card .glyph{ inline-size:48px; block-size:48px; }
+.fb-col--quiz .persona-card:last-child:nth-child(3n + 1){ grid-column:2; }
+.fb-arm{ display:block; inline-size:100%; block-size:auto; direction:ltr; }
+.fb-arm__body{ fill:var(--surface-2); stroke:var(--line-strong); stroke-width:1; }
+.fb-arm__hinge{ stroke:var(--line-strong); stroke-width:1; }
+.fb-arm__txt{ font:var(--fw-regular) 11px/1 var(--font-mono); fill:var(--text-2); letter-spacing:.14em; }
+.fb-eg{ margin-block-start:calc(-1 * var(--sp-2)); font:var(--fw-regular) 13px/1.5 var(--font-ui); color:var(--text-3); }
+.fb-nums{ display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--sp-2); }
+.fb-num{ display:grid; gap:6px; align-content:start; }
+.fb-num__lab{ font:var(--fw-medium) 13px/1.4 var(--font-ui); color:var(--text-2); }
+.fb-num__in{ inline-size:100%; block-size:56px; padding-inline:12px; border:1px solid var(--line); border-radius:0; background:var(--surface-2);
+  font:var(--fw-regular) 20px/1 var(--font-mono); color:var(--text-1); text-align:center; direction:ltr; -webkit-user-select:text; user-select:text;
+  transition:border-color var(--d-quick) var(--ease-standard); }
+.fb-num__in::placeholder{ color:var(--ash-600); }
+.fb-num__in:focus-visible{ border-color:var(--bone-50); box-shadow:none; outline:none; }
+.fb-num__in[aria-invalid="true"]{ border-color:var(--attn); }
+.fb-num__bad{ display:flex; align-items:flex-start; gap:6px; font:var(--fw-medium) 12px/1.4 var(--font-ui); color:var(--attn); }
+.fb-num__bad .o{ flex:none; margin-block-start:1px; }
+.fb-choices{ display:grid; gap:var(--sp-2); }
+.fb-choice{ display:flex; align-items:center; gap:var(--sp-3); min-block-size:56px; padding-inline:16px; border:1px solid var(--line);
+  text-align:start; font:var(--fw-medium) 16px/1.3 var(--font-ui); color:var(--text-1); transition:border-color var(--d-quick) var(--ease-standard); }
+.fb-choice .o{ color:var(--text-2); }
+.fb-choice[aria-checked="true"]{ border-color:var(--bone-50); }
+.fb-choice[aria-checked="true"] .o{ color:var(--text-1); }
+
+/* F8 · paused: the last frame at 30 %, the mark at D 40 bone@60 %, one ring button */
+.fb--paused{ background:var(--kohl-a72); }
+.is-ringlight .fb--paused{ --text-1:var(--bone-50); --text-2:var(--ash-300); background:rgba(11,10,9,.80); color:var(--bone-50); }
+.is-ringlight .fb--paused .ring-btn{ color:var(--bone-50); border-color:var(--bone-a48); }
+.is-ringlight .fb--paused .fb-paused__mark{ color:var(--bone-a60); }
+#app:has(.fb--paused) .scan-ret{ visibility:hidden; }         /* F8 open: no reticle through the scrim */
+.fb-col--paused{ margin-block:auto; }
+.fb-paused{ display:grid; justify-items:center; gap:var(--sp-5); text-align:center; }
+.fb-paused__mark{ color:var(--bone-a60); }
+.fb-paused__msg{ font:var(--fw-regular) var(--fs-body)/var(--lh-body) var(--font-ui); color:var(--text-1); max-inline-size:28ch; }
+.fb-resume{ inline-size:auto; min-inline-size:180px; }
+
+/* =====================================================================
+   DESKTOP (03 §9: S1/S2 centred single column; S3/S4 full stage)
+   ===================================================================== */
+@media (min-width:1024px){
+  .intro-top{ padding-block-start:clamp(48px, 14dvh, 160px); }
+  .fb-panel{ margin-inline:0; }
+}
+
+/* =====================================================================
+   REDUCED MOTION (03 §6.4 + 03a §3.7): colour / opacity only
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce){
+  .intro.is-first .intro-reveal,.intro.is-quick .intro-reveal{ animation:fade-in 200ms var(--ease-standard) both; animation-delay:0ms; }
+  .intro-axes > i{ transition:opacity 200ms linear; transform:none; }
+  .prime-lock__shackle{ transition:none; }
+  .scan-ret .reticle--live .o{ transition:color 160ms var(--ease-standard), opacity 160ms var(--ease-standard) !important; }
+  .scan-axis.is-on > i{ animation:none; }
+  .scan-cal-line,.scan-cal-end,.scan-cal-lab,.scan-cal-ext{ animation-duration:1ms; animation-delay:0ms; }
+  .odo__col{ transition:none; }
+  .fb-pointer{ animation:none; }
+  .scan-f3{ animation:none; }
+  #app{ transition:--aperture-d 400ms ease-in-out; }   /* the Ring-Light change stays: it is functional (03 §6.4) */
+}
+.is-less-motion .intro.is-first .intro-reveal,.is-less-motion .intro.is-quick .intro-reveal{ animation:fade-in 200ms var(--ease-standard) both; animation-delay:0ms; }
+.is-less-motion .intro-axes > i{ transition:opacity 200ms linear; transform:none; }
+.is-less-motion .scan-ret .reticle--live .o{ transition:color 160ms var(--ease-standard), opacity 160ms var(--ease-standard) !important; }
+.is-less-motion .scan-axis.is-on > i{ animation:none; }
+.is-less-motion .scan-cal-line,.is-less-motion .scan-cal-end,.is-less-motion .scan-cal-lab,.is-less-motion .scan-cal-ext{ animation-duration:1ms; animation-delay:0ms; }
+.is-less-motion .odo__col{ transition:none; }
+.is-less-motion .fb-pointer{ animation:none; }

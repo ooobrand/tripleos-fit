@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <!-- the same policy as _headers, for hosts that cannot send headers (GitHub Pages); frame-ancestors only works as a header -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.salla.sa; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="strict-origin">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>البروفة · Triple O's</title>
+  <meta name="description" content="بروفة نظارتك من تربل أوز: 30 ثانية قدّام الكاميرا، ونفصّل لك ثلاث نظارات على مقاس وجهك. التحليل كله على جوالك.">
+
+  <!-- Brand icons (docs/03a §6): V-slit midline O -->
+  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-180.png">
+
+  <!-- Fonts: Tajawal + Inter, as the store's first fitting room (styles/classic.css) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
+
+  <!-- MediaPipe (docs/02 §10.2): connect early. The SRI modulepreload for vision_bundle.mjs is added by app/main.js on the
+       customer's first intent (docs/05 X-15: nothing of MediaPipe is fetched before it; CSP forbids inline script). -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="dns-prefetch" href="https://storage.googleapis.com">
+
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <!-- Screen styles, linked statically so no screen paints unstyled. The ids / data-ready match the modules' own
+       loaders (app/ui/intro.js ensureCaptureCss, app/ui/results.js ensureStyles), which then do nothing: stylesheets
+       in <head> finish loading before app/main.js (a module script) runs. -->
+  <link rel="stylesheet" id="css-capture" data-ready="1" href="styles/screens-capture.css">
+  <link rel="stylesheet" id="ooo-screens-results" href="styles/screens-results.css">
+  <!-- the classic room.ooo.sa look: loaded last, re-themes the tokens (app/ui/classic.js) -->
+  <link rel="stylesheet" id="css-classic" href="styles/classic.css">
+  <link rel="modulepreload" href="app/state.js">
+  <link rel="modulepreload" href="app/i18n.js">
+  <link rel="modulepreload" href="app/ui/components.js">
+  <link rel="modulepreload" href="app/ui/ooo.js">
+  <script type="module" src="app/main.js"></script>
+</head>
+<body>
+  <div id="app" class="app" data-state="boot">
+    <!-- z 0 · the stage: mirrored video / demo face / still, try-on overlay, DOM instruments (docs/04 §3) -->
+    <div id="stage" class="stage" data-mode="off" data-source="canvas">
+      <video id="video" class="stage__video" playsinline muted autoplay aria-hidden="true"></video>
+      <canvas id="stage-canvas" class="stage__canvas" aria-hidden="true"></canvas>
+      <canvas id="overlay" class="stage__overlay" aria-hidden="true"></canvas>
+      <div id="stage-layer" class="stage__layer"></div>
+    </div>
+
+    <!-- z 10 · screens (app/ui/<name>.js mount here) · z 30 overlay-state modules -->
+    <main id="screen-root" class="screens">
+      <!-- Boot splash (docs/02 §10.2): pure CSS O's, no dependency; replaced when S1 mounts -->
+      <div id="boot" class="boot" aria-hidden="true">
+        <span class="ooo boot__mark"><span class="o"><i></i><i></i></span><span class="o o--v"><i></i><i></i></span><span class="o"><i></i><i></i></span></span>
+        <p id="boot-fail" class="boot__fail" hidden>صار شي غلط من عندنا — جرّب مرة ثانية<br><span lang="en">Something went wrong on our side. Try again.</span></p>
+      </div>
+    </main>
+    <div id="overlay-root" class="overlays"></div>
+
+    <!-- z 20 · global chrome (header: start · centre · end) -->
+    <header id="chrome" class="chrome" data-visible="true"></header>
+
+    <!-- z 30 · sheets & dialogs · z 40 · toasts -->
+    <div id="sheet-host" class="sheet-host"></div>
+    <div id="toast-host" class="toast-host"></div>
+
+    <!-- live regions (docs/03 §12.1) -->
+    <div id="live-polite" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <div id="live-assertive" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+  </div>
+
+  <!-- F8 landscape panel (shown by a CSS media query; content rendered by app/main.js) -->
+  <div id="rotate" class="rotate-panel" role="alert"></div>
+
+  <noscript>
+    <p class="noscript">البروفة تحتاج JavaScript · The Fitting needs JavaScript.</p>
+  </noscript>
+</body>
+</html>
