@@ -30,6 +30,34 @@ export function createStage({ regions, camera, tracker, engine, pixels = null, d
     ctx.drawImage(src, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
   }
 
+  // «غبّشه لاهنت»: on screen the picture is a tiny copy of the frame (24 px wide) scaled up twice, which is soft by
+  // itself — no CSS filter, which drops frames on mid-range phones. It sits over the video (the video keeps playing and
+  // the tracker keeps reading the sharp frames, so the measurements are the same). Drawn once per frame in tick().
+  let blurTiny = null, blurCv = null;
+  function drawBlur() {
+    if (!blurCv) return;
+    const src = !demo && camera.live && video.videoWidth ? video : canvas;
+    const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
+    if (!sw || !sh) return;
+    const tw = 24, th = Math.max(1, Math.round((tw * sh) / sw)), mw = 96, mh = Math.max(1, Math.round((mw * sh) / sw));
+    if (blurTiny.width !== tw || blurTiny.height !== th) { blurTiny.width = tw; blurTiny.height = th; }
+    if (blurCv.width !== mw || blurCv.height !== mh) { blurCv.width = mw; blurCv.height = mh; }
+    try {
+      blurTiny.getContext('2d').drawImage(src, 0, 0, tw, th);
+      const g = blurCv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(blurTiny, 0, 0, mw, mh);
+    } catch { /* a source not ready yet */ }
+  }
+  function setBlur(on) {
+    el.classList.toggle('is-blurred', !!on);
+    if (on && !blurCv) {
+      blurTiny = document.createElement('canvas');
+      blurCv = document.createElement('canvas'); blurCv.className = 'stage__blur'; blurCv.setAttribute('aria-hidden', 'true');
+      canvas.after(blurCv);
+      drawBlur();
+    } else if (!on && blurCv) { blurCv.remove(); blurCv = blurTiny = null; }
+  }
+
   let fit = 'cover';
   const fitFor = () => (demo && viewW > viewH * 0.8 && videoH > videoW ? 'contain' : 'cover');
   const resize = () => {
@@ -116,6 +144,7 @@ export function createStage({ regions, camera, tracker, engine, pixels = null, d
       if (frame) { pose = engine.geometry.poseForFrame(frame); lastFaceAt = now; }
     }
     if (demo && demoLayer && mode === 'live') demoLayer.draw(frame);
+    if (blurCv) drawBlur();
     lastFrame = frame; lastPose = pose;
     const ev = { frame, pose, t: now, noFaceMs: frame ? 0 : now - (lastFaceAt || startedAt), videoW, videoH, viewW, viewH };
     for (const fn of [...subs]) { try { fn(ev); } catch (e) { console.error('[facefit] frame subscriber failed', e); } }
@@ -162,6 +191,10 @@ export function createStage({ regions, camera, tracker, engine, pixels = null, d
     get lastFrame() { return lastFrame; }, get lastPose() { return lastPose; },
     get idleFor() { return performance.now() - lastInput; },
     startCamera, stopCamera, run, pause, setMode, resize,
+    /** Blur the picture on screen only (the customer's choice before the camera): the tracker still reads the sharp
+     *  video, so the measurements are the same. Instruments on the overlay stay sharp so the guides still read. */
+    setBlur,
+    get blurred() { return el.classList.contains('is-blurred'); },
     onFrame(fn) { subs.add(fn); return () => subs.delete(fn); },
     /** normalised landmark (unmirrored) → view px as SEEN (mirrored like the video). */
     map(nx, ny) { const [x, y] = mapFn(nx * videoW, ny * videoH); return [viewW - x, y]; },

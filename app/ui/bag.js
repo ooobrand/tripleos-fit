@@ -10,6 +10,9 @@
  * «إيه، أرفقها». The value then rides in the cart options under the catalogue's own lens-order field
  * (colorway.salla.pdOptionKey / frame.salla.pdOptionKey). No mapping → nothing is sent (the consent is kept on the local
  * bag item only). The demo catalogue has no Salla mapping, so ?demo=1 records a local demo-cart entry.
+ *
+ * Added («غلاف», app/ui/cover.js): the frame's colour opens from the tapped button over the room — its photo on its tint,
+ * «ADDED», «انضافت للسلة» — and inside the store the room then closes itself (about 1.2 s); standalone it fades back.
  */
 import { ensureStyles, colourwayOf, productIdOf } from './results.js';
 
@@ -34,6 +37,7 @@ export async function mount(root, ctx) {
   await ensureStyles();
   const C = ctx.components, { h } = C;
   const { engine, bridge, stage } = ctx.services;
+  const V = await import('./cover.js');
   const rec = ctx.store.get('analysis')?.recommendation;
   const sel = ctx.payload.selected || ctx.store.get('selected');
   const frame = engine.catalog.frameById(sel?.frameId);
@@ -46,6 +50,21 @@ export async function mount(root, ctx) {
   ctx.store.set({ bag: { ...bag0, status: 'adding', error: null } });
 
   const finish = (ms = 260) => { if (finished) return; finished = true; ctx.timeout(() => { if (ctx.fsm.state === 'bag') ctx.back(); }, ms); };
+  /** «ADDED»: lives on #app (this overlay unmounts at finish()), opening as a circle from the button that was tapped. */
+  const from = document.activeElement?.getBoundingClientRect?.();
+  function showAdded(closing) {
+    const iss = V.issueFor(frame);
+    const img = frame?.geometry?.kind === 'image' ? frame.geometry.front : null;
+    const el = h('div', { class: 'v-added', role: 'status', style: { '--deep': iss.deep, '--tint': iss.tint, '--on-deep': iss.on,
+      '--ox': from?.width ? `${Math.round(from.left + from.width / 2)}px` : '50%', '--oy': from?.height ? `${Math.round(from.top + from.height / 2)}px` : '70%' } },
+      h('div', { class: 'v-added__photo' }, img ? h('img', { src: img, alt: '' }) : null),
+      h('div', { class: 'v-added__word', lang: 'en', dir: 'ltr', text: 'ADDED' }),
+      h('div', { class: 'v-added__ok' }, h('span', { class: 'v-added__check', html: V.coverIcon('check') }), h('span', { i18n: 't.added' })),
+      closing ? h('p', { class: 'v-added__sub', i18n: 'v.a.closing' }) : null,
+      h('div', { class: 'v-added__bar', 'aria-hidden': 'true' }, h('i')));
+    ctx.regions.app.append(el);
+    return el;
+  }
   const cancel = () => { ctx.store.set({ bag: { ...ctx.store.get('bag'), status: 'idle' } }); finish(0); };
 
   async function run(attachPd) {
@@ -61,13 +80,15 @@ export async function mount(root, ctx) {
     if (r.ok) {
       const item = { frameId: frame.id, colorwayId: cw?.id || null, via: r.via, pd: attachPd ? (attached ? 'attached' : 'consented-no-field') : null };
       ctx.store.set({ bag: { status: 'added', items: [...(bag.items || []).filter((i) => !(i.frameId === item.frameId && i.colorwayId === item.colorwayId)), item], error: null } });
-      ctx.toast({ key: 't.added', kind: 'success' });
       ctx.announce(ctx.t('t.added'));
       bridge.event('facefit_add_to_cart');
-      finish(200);
       // in the store: the product is in the cart (Salla shows its own notice), so the room closes (owner, 2026-12-17)
-      // (a plain timer: this overlay unmounts at finish(), which clears its own ctx timers)
-      if (r.via === 'bridge' && bridge.embedded) setTimeout(() => { stage?.stopCamera?.('exit'); bridge.close(); }, 450);
+      // (plain timers: this overlay unmounts at finish(), which clears its own ctx timers)
+      const closing = r.via === 'bridge' && bridge.embedded;
+      const added = showAdded(closing);
+      finish(200);
+      if (closing) setTimeout(() => { stage?.stopCamera?.('exit'); bridge.close(); added.remove(); }, 1200);
+      else setTimeout(() => { added.classList.add('is-leaving'); setTimeout(() => added.remove(), 260); }, 1300);
     } else {
       ctx.store.set({ bag: { ...bag, status: 'failed', error: r.error } });
       ctx.toast({ key: navigator.onLine === false ? 'f7.cartOffline' : 't.addFail', kind: 'warn',

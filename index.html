@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- the same policy as _headers, for hosts that cannot send headers (GitHub Pages); frame-ancestors only works as a header -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.salla.sa; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.salla.sa; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <meta name="color-scheme" content="light">
@@ -12,16 +12,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>البروفة · Triple O's</title>
-  <meta name="description" content="بروفة نظارتك من تربل أوز: 30 ثانية قدّام الكاميرا، ونفصّل لك ثلاث نظارات على مقاس وجهك. التحليل كله على جوالك.">
+  <meta name="description" content="بنعطيك أنسب نظارة على وجهك، من تربل أوز. التحليل كله يصير على جوالك وصورتك ما تطلع منه.">
 
   <!-- Brand icons (docs/03a §6): V-slit midline O -->
   <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-180.png">
 
-  <!-- Fonts: Tajawal + Inter, as the store's first fitting room (styles/classic.css) -->
+  <!-- Fonts: IBM Plex Sans Arabic (Google Fonts) + Kiona (assets/fonts, styles/cover.css): the brand pair -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&display=swap">
 
   <!-- MediaPipe (docs/02 §10.2): connect early. The SRI modulepreload for vision_bundle.mjs is added by app/main.js on the
        customer's first intent (docs/05 X-15: nothing of MediaPipe is fetched before it; CSP forbids inline script). -->
@@ -37,6 +37,8 @@
   <link rel="stylesheet" id="ooo-screens-results" href="styles/screens-results.css">
   <!-- the classic room.ooo.sa look: loaded last, re-themes the tokens (app/ui/classic.js) -->
   <link rel="stylesheet" id="css-classic" href="styles/classic.css">
+  <!-- «غلاف» (round 3): the brand fonts and the issue look, over the classic base (app/ui/cover.js) -->
+  <link rel="stylesheet" id="css-cover" href="styles/cover.css">
   <!-- every module the first screen needs (main → intro → classic → results → engine: 7 levels deep), fetched together
        instead of one level per round trip -->
   <link rel="modulepreload" href="app/state.js">
@@ -51,6 +53,7 @@
   <link rel="modulepreload" href="render/project.js">
   <link rel="modulepreload" href="app/ui/intro.js">
   <link rel="modulepreload" href="app/ui/classic.js">
+  <link rel="modulepreload" href="app/ui/cover.js">
   <link rel="modulepreload" href="app/ui/results.js">
   <link rel="modulepreload" href="engine/catalog.js">
   <link rel="modulepreload" href="engine/recommend.js">

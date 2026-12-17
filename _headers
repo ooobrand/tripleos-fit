@@ -11,7 +11,7 @@
 # tools/serve.js sends these same headers in development (with frame-ancestors opened to localhost stores only).
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.salla.sa; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://ooo.sa https://www.ooo.sa
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.salla.sa; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://ooo.sa https://www.ooo.sa
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
   Referrer-Policy: strict-origin
   X-Content-Type-Options: nosniff

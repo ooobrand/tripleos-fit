@@ -295,95 +295,151 @@ export function typeMixKey(rec) {
 const isNumR = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /**
- * S5 · «اختر النظارة» in the classic look: the «تم التحليل بنجاح» banner (shape · the engine's first feature line ·
- * the engine's size line) with «تحليل من جديد», then EVERY frame of the collection as a two-column grid, in the
- * engine's order, each card wearing the engine's own verdict (app/ui/classic.js matchClass). A tap opens the studio
- * with that frame on the customer's face.
+ * S5 · «في هذا العدد» — the issue's contents page («غلاف», app/ui/cover.js). The ENGINE's order, unchanged
+ * (classic.js rankAll): row 01 is the cover story (its first pick) on the frame's own tint; 02–03 follow with their
+ * numerals in their own colour; «كل التشكيلة» opens the rest of the collection in the same order. Every row wears the
+ * engine's own verdict (classic.js matchClass), the kicker its shape and size class. A tap opens the frame's page.
+ * «احفظ غلافك» draws the share image (cover.js drawCover: the face-shape OUTLINE only, never a photo) on the phone;
+ * «تحليل من جديد» scans again.
  */
 export async function mount(root, ctx) {
   await ensureStyles();
   const C = ctx.components, { h } = C;
   const { stage, engine } = ctx.services;
   const K = await import('./classic.js');
+  const V = await import('./cover.js');
   const { drawFrameArt } = await import('./tryon.js');
   const F = await ctx.services.render.frames();
-  root.classList.add('c-page', 'c-results');
+  root.classList.add('c-page', 'c-results', 'v-page', 'v-contents');
 
   const analysis = ctx.payload.analysis || ctx.store.get('analysis');
   if (ctx.payload.analysis && ctx.store.get('analysis') !== analysis) ctx.store.set({ analysis });
+  const rec = analysis.recommendation;
   const prefs = () => ctx.store.get('prefs') || {};
-  const liveSource = () => { const m = ctx.store.get('metrics'); return !!m && m.source !== 'manual' && m.source !== 'photo'; };
+  let showAll = false, coverUrl = null;
 
-  const page = h('div', { class: 'c-wrap' });
-  root.append(K.siteHeader(ctx), page);
+  const page = h('div', { class: 'v-sheet' });
+  root.append(page);
 
-  function leave() { stage.stopCamera('user'); ctx.go('intro', { back: true }); }
   function again() {
     const cameraStart = stage.startCamera();                     // inside the tap (02 §6.1)
     cameraStart.catch(() => {});
     ctx.go('camera', { cameraStart });
   }
-  function open(item, card) {
-    const pick = (analysis.recommendation?.picks || []).find((p) => p.frameId === item.frame.id);
+  function open(item, el) {
+    const pick = (rec?.picks || []).find((p) => p.frameId === item.frame.id);
     const selected = { slot: pick ? pick.slot : 'pick', frameId: item.frame.id, colorwayId: item.colorwayId };
     ctx.store.set({ selected });
-    const cameraStart = null;                     // the studio shows the product, not the face (no camera)
-    const r = card.getBoundingClientRect();
-    ctx.go('tryon', { selected, from: 'results', cameraStart, origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } });
+    const r = el.getBoundingClientRect();
+    ctx.go('tryon', { selected, from: 'results', cameraStart: null, origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } });
   }
 
-  function banner() {
-    const shape = K.shapeText(ctx, analysis);
-    const feature = analysis.face?.features?.[0]?.[ctx.lang] || '';
-    const size = analysis.sizeText?.[ctx.lang] || '';
-    const desc = [feature, size ? `${size}.` : '', ctx.t('c.sel.sorted')].filter(Boolean).join(' ');
-    const re = h('button', { class: 'c-reanalyze', type: 'button', i18nAria: 'c.sel.again', title: ctx.t('c.sel.again') }, K.icon(ctx, 'refresh'));
-    re.addEventListener('click', again);
-    return h('div', { class: 'c-banner', role: 'status' },
-      h('div', { class: 'c-banner__emoji', 'aria-hidden': 'true', text: '✨' }),
-      h('div', { class: 'c-banner__info' },
-        h('div', { class: 'c-banner__ok', i18n: 'c.sel.ok' }),
-        shape ? h('div', { class: 'c-banner__title', i18n: ['c.sel.face', { shape }] }) : null,
-        h('div', { class: 'c-banner__desc', html: C.numbersToHTML(desc) })),
-      re);
-  }
+  /** The engine's shape key for the kicker and the cover (never «triangle» for a beard: 01b D6.4). */
+  const shapeKey = () => {
+    const s = analysis.shape;
+    if (!s || s.unknown) return null;
+    if (s.primary === 'triangle' && analysis.face?.title) return null;
+    return s.primary;
+  };
+  const sizeLabel = () => (rec?.size?.available ? rec.size.classes?.label || null : null);
+  const nameOf = (f) => f.name?.[ctx.lang] || f.name?.en || f.id;
+  const issueVars = (f) => { const x = V.issueFor(f); return { '--deep': x.deep, '--tint': x.tint, '--on-deep': x.on, '--num': x.num }; };
 
-  function card(item, i) {
+  function art(item, eager, w) {
+    const f = item.frame, img = K.productImage(f);
+    if (img) return h('img', { src: img, alt: '', loading: eager ? 'eager' : 'lazy', decoding: 'async' });
+    const cv = h('canvas', { 'aria-hidden': 'true' });
+    requestAnimationFrame(() => drawFrameArt(cv, F, f, colourwayOf(f, item.colorwayId), { w, h: w * 0.44 }));
+    return cv;
+  }
+  const priceHTML = (f) => (isNumR(f.price?.amount) ? ctx.fmt.priceHTML(f.price.amount) : '');
+
+  function coverStory(item) {
     const f = item.frame;
-    const sun = f.type === 'sun';
-    const img = K.productImage(f);
-    const art = img ? h('img', { src: img, alt: '', loading: i < 4 ? 'eager' : 'lazy', decoding: 'async' }) : h('canvas', { 'aria-hidden': 'true' });
-    const name = f.name?.[ctx.lang] || f.name?.en || f.id;
-    const price = isNumR(f.price?.amount) ? h('div', { class: 'c-card__price', html: ctx.fmt.priceHTML(f.price.amount) }) : null;
-    const el = h('button', { class: `c-card is-${item.match}`, type: 'button', style: `animation-delay:${Math.min(i, 8) * 60}ms`, dataset: { frame: f.id } },
-      h('div', { class: `c-badge${sun ? ' c-badge--sun' : ''}` }, K.icon(ctx, sun ? 'sun' : 'shield'), h('span', { i18n: sun ? 'c.badge.sun' : 'c.badge.optical' })),
-      h('div', { class: 'c-card__img' }, art),
-      h('div', { class: 'c-card__name', lang: 'en', dir: 'ltr', text: name }),
-      price,
-      h('div', { class: `c-match c-match--${item.match}` }, h('span', { class: 'c-match__dot', 'aria-hidden': 'true' }), h('span', { class: 'c-match__label', i18n: `c.m.${item.match}` })));
+    const el = h('button', { class: `v-story is-${item.match}`, type: 'button', style: issueVars(f), dataset: { frame: f.id } },
+      h('span', { class: 'v-story__top' }, V.kicker(ctx, '01 · COVER STORY'), h('span', { class: 'v-story__ar', i18n: 'v.c.cover' })),
+      h('span', { class: 'v-story__img' }, art(item, true, 220)),
+      h('span', { class: 'v-story__row' }, h('span', { class: 'v-story__name v-k', lang: 'en', dir: 'ltr', text: nameOf(f) }), h('span', { class: 'v-story__price', html: priceHTML(f) })),
+      h('span', { class: 'v-story__match', i18n: `v.m.${item.match}` }));
     el.addEventListener('click', () => open(item, el));
-    if (!img) requestAnimationFrame(() => { const w = el.querySelector('.c-card__img')?.getBoundingClientRect().width || 140; drawFrameArt(art, F, f, colourwayOf(f, item.colorwayId), { w: w - 20, h: (w - 20) * 0.44 }); });
+    return el;
+  }
+  function row(item, i) {
+    const f = item.frame;
+    const meta = h('span', { class: 'v-row__meta' }, h('span', { i18n: `v.m.${item.match}` }), priceHTML(f) ? ' · ' : null, priceHTML(f) ? h('span', { html: priceHTML(f) }) : null);
+    const el = h('button', { class: `v-row is-${item.match}`, type: 'button', style: issueVars(f), dataset: { frame: f.id } },
+      h('span', { class: 'v-row__n v-k', lang: 'en', dir: 'ltr', text: String(i + 1).padStart(2, '0') }),
+      h('span', { class: 'v-row__info' }, h('span', { class: 'v-row__name v-k', lang: 'en', dir: 'ltr', text: nameOf(f) }), meta),
+      h('span', { class: 'v-row__img' }, art(item, i < 3, 96)));
+    el.addEventListener('click', () => open(item, el));
     return el;
   }
 
   let items = [];
   function render() {
     items = K.rankAll(analysis, engine, prefs());
-    page.replaceChildren(
-      K.screenHeader(ctx, { title: 'c.sel.title', onBack: leave }),
-      banner(),
-      h('div', { class: 'c-grid' }, ...items.map(card)),
-      K.footer(ctx));
+    const shape = K.shapeText(ctx, analysis);
+    const kick = ['CONTENTS', shapeKey()?.toUpperCase(), sizeLabel()].filter(Boolean).join(' · ');
+    const more = items.slice(3);
+    const toggle = more.length ? h('button', { class: 'v-link v-contents__all', type: 'button', 'aria-expanded': String(showAll), i18n: showAll ? 'v.c.less' : 'v.c.all' }) : null;
+    toggle?.addEventListener('click', () => { showAll = !showAll; render(); if (showAll) C.afterPaint(() => page.querySelector('.v-row:nth-of-type(3)')?.scrollIntoView({ block: 'start', behavior: 'smooth' })); });
+    const save = h('button', { class: 'v-btn v-btn--line v-btn--small', type: 'button' }, h('span', { i18n: 'v.c.save' }), V.kicker(ctx, 'SAVE WHAT SUITS YOU', 'v-btn__kick'));
+    save.addEventListener('click', () => openCover(save));
+    const re = h('button', { class: 'v-link v-contents__again', type: 'button', i18n: 'c.sel.again', on: { click: again } });
+    page.replaceChildren(...[
+      V.topBar(ctx, { kick }),
+      h('h1', { class: 'v-contents__h', i18n: 'v.c.title' }),
+      shape ? h('p', { class: 'v-contents__sub', i18n: ['c.sel.face', { shape }] }) : null,
+      items[0] ? coverStory(items[0]) : null,
+      h('div', { class: 'v-rows' }, ...items.slice(1, showAll ? items.length : 3).map((it, k) => row(it, k + 1))),
+      h('div', { class: 'v-contents__foot' }, save, toggle),
+      re].filter(Boolean));
   }
   render();
   stage.setMode('off');
+  if (items[0]) V.setIssue(ctx.regions.app, V.issueFor(items[0].frame));
 
-  // ?auto=1 tour: the first card → the studio
+  // ── «احفظ غلافك»: the image is drawn on the phone; nothing is uploaded ─────────────────────────────
+  async function openCover(btn) {
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    btn.setAttribute('aria-busy', 'true');
+    const first = items[0]?.frame;
+    const shape = K.shapeText(ctx, analysis), size = sizeLabel();
+    const line = shape ? ctx.t(size ? 'v.cv.line' : 'v.cv.lineShape', { shape, size }) : (size ? ctx.t('v.cv.lineSize', { size }) : '');
+    let blob = null;
+    try {
+      const cv = await V.drawCover({ issue: V.issueFor(first), shape: shapeKey() || 'oval', line, names: items.slice(0, 3).map((it) => it.frame.name?.en || nameOf(it.frame)), lang: ctx.lang });
+      blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    } catch (e) { console.error('[facefit] cover', e); }
+    btn.removeAttribute('aria-busy');
+    if (!blob) { ctx.toast({ key: 't.error', kind: 'warn' }); return; }
+    if (coverUrl) URL.revokeObjectURL(coverUrl);
+    coverUrl = URL.createObjectURL(blob);
+    const file = typeof File !== 'undefined' ? new File([blob], 'tripleos-cover.png', { type: 'image/png' }) : null;
+    const canShare = !!(file && navigator.canShare?.({ files: [file] }));
+    const download = () => { const a = document.createElement('a'); a.href = coverUrl; a.download = 'tripleos-cover.png'; document.body.append(a); a.click(); a.remove(); };
+    const share = async () => { if (canShare) { try { await navigator.share({ files: [file], title: "Triple O's" }); } catch { /* cancelled */ } } else download(); };
+    const shareBtn = h('button', { class: 'v-btn', type: 'button', i18n: 'v.cv.share', on: { click: share } });
+    const saveBtn = h('button', { class: 'v-btn v-btn--line', type: 'button', i18n: 'v.cv.save', on: { click: download } });
+    const panel = h('div', { class: 'v-coverview', role: 'dialog', 'aria-modal': 'true', 'aria-label': ctx.t('v.cv.alt'), style: issueVars(first) },
+      h('div', { class: 'v-sheet' },
+        V.topBar(ctx, { onBack: () => close(), kick: 'YOUR COVER', end: 'blank' }),
+        h('img', { class: 'v-coverview__img', src: coverUrl, alt: ctx.t('v.cv.alt') }),
+        // the owner's line (R3-C2 board)
+        h('p', { class: 'v-coverview__tag', lang: 'en', dir: 'ltr', text: 'Powered by you, and a little bit of us.' }),
+        h('div', { class: 'v-duo' }, canShare ? shareBtn : null, saveBtn)));
+    function close() { panel.remove(); btn.focus({ preventScroll: true }); }
+    ctx.listen(panel, 'keydown', (e) => { if (e.key === 'Escape') close(); });
+    root.append(panel);
+    C.afterPaint(() => (canShare ? shareBtn : saveBtn).focus({ preventScroll: true }));
+  }
+
+  // ?auto=1 tour: the first row → the frame page
   if (ctx.params.auto && items[0]) ctx.auto('tryon', { selected: { slot: 1, frameId: items[0].frame.id, colorwayId: items[0].colorwayId }, from: 'results' }, 2200);
 
   return {
     on(type) { if (type === 'lang' || type === 'gender') render(); },
-    unmount() {},
+    unmount() { if (coverUrl) URL.revokeObjectURL(coverUrl); },
   };
 }
 

@@ -38,15 +38,9 @@ body{ font-family:var(--font-ui); }
 .screen.c-page{ display:block; background:transparent; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; }
 .c-wrap{ max-inline-size:480px; margin:0 auto; padding:20px 16px calc(20px + var(--safe-b)); position:relative; }
 
-/* screen changes: the old fade + slight slide (no iris) */
-.screen.is-entering,.screen.is-back-entering{ animation:c-enter 500ms var(--c-ease) both !important; clip-path:none !important; }
-.screen.is-leaving,.screen.is-back-leaving{ animation:c-leave 220ms ease both !important; clip-path:none !important; }
+/* screen changes: styles/cover.css («the O opens» from the tapped control, 380 ms; back = a fade) */
 .screen.is-fading{ animation:c-fade 200ms ease both !important; }
-@keyframes c-enter{ from{ opacity:0; transform:translateX(-20px) scale(.98); } to{ opacity:1; transform:none; } }
-@keyframes c-leave{ from{ opacity:1; } to{ opacity:0; } }
 @keyframes c-fade{ from{ opacity:0; } to{ opacity:1; } }
-[dir="ltr"] .screen.is-entering,[dir="ltr"] .screen.is-back-entering{ animation-name:c-enter-ltr !important; }
-@keyframes c-enter-ltr{ from{ opacity:0; transform:translateX(20px) scale(.98); } to{ opacity:1; transform:none; } }
 
 /* ── the stage: hidden unless docked in a camera box (classic screens never show it full screen) ── */
 #app:is([data-state="intro"],[data-state="prime"],[data-state="results"]) .stage:not(.is-docked){ opacity:0 !important; pointer-events:none; }
@@ -143,6 +137,21 @@ button.c-site__back{ border:0; cursor:pointer; }
 .c-prep__steptext{ display:flex; flex-direction:column; line-height:1.35; }
 .c-prep__steptitle{ font:700 clamp(14px,3.8vw,15px)/1.35 var(--font-ui); color:var(--c-ink); }
 .c-prep__stepdesc{ font:400 clamp(12px,3.2vw,13px)/1.4 var(--font-ui); color:var(--c-grey-3); margin-top:1px; }
+.c-prep__ask{ margin:4px 0 12px; display:flex; flex-direction:column; gap:4px; }
+.c-prep__askq{ font:700 clamp(15px,4vw,16px)/1.4 var(--font-ui); color:var(--c-ink); }
+.c-prep__askd{ font:400 clamp(12px,3.2vw,13px)/1.5 var(--font-ui); color:var(--c-grey-3); }
+.c-prep__choice{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+.c-prep__choice .c-btn{ padding-inline:10px; }
+/* a short window (the popup on a phone): drop the big icon and close up, so the question and its buttons show without scrolling */
+@media (max-height:700px){
+  .c-prep__card{ padding-block:20px; }
+  .c-prep__icon{ display:none; }
+  .c-prep__sub{ margin-bottom:14px; }
+  .c-prep__steps{ gap:10px; margin-bottom:14px; }
+  .c-prep__stepicon{ inline-size:38px; block-size:38px; border-radius:12px; }
+  .c-prep .c-notice{ margin-bottom:10px; }
+}
+.c-prep__choice .c-btn--line{ background:#fff; color:var(--c-ink); box-shadow:inset 0 0 0 1.5px var(--c-ink); }
 .c-notice{ display:flex; align-items:flex-start; gap:10px; padding:12px 14px; background:rgba(212,168,90,.06); border:1px solid rgba(212,168,90,.2); border-radius:14px;
   margin:0 0 18px; text-align:start; }
 .c-notice .c-ico{ inline-size:18px; block-size:18px; color:var(--c-gold-deep); flex-shrink:0; margin-top:1px; }
@@ -159,6 +168,10 @@ button.c-site__back{ border:0; cursor:pointer; }
 /* ── the camera box (analysis + studio) ──────────────────────────────── */
 .c-cam{ position:relative; aspect-ratio:3/4; border-radius:20px; overflow:hidden; margin-bottom:16px; background:transparent;
   box-shadow:0 0 0 1px rgba(0,0,0,.04); }
+/* the box shrinks with a short window (the popup on a phone is ~600 px tall): the whole picture and the checks stay on screen */
+.c-scan .c-cam{ inline-size:min(100%, max(220px, calc((100vh - 250px) * .75))); inline-size:min(100%, max(220px, calc((100dvh - 250px) * .75))); margin-inline:auto; }
+/* «غبّش وجهي»: the picture is blurred on screen only; the instruments stay sharp */
+/* «غبّشه لاهنت»: stage.js draws a tiny copy of the picture over the video (.stage__blur, styles/cover.css) */
 .c-cam > *{ position:absolute; }
 .c-corner{ inline-size:20px; block-size:20px; border:0 solid rgba(255,255,255,.6); z-index:6; pointer-events:none; }
 .c-corner--tl{ top:15%; left:15%; border-width:2px 0 0 2px; } .c-corner--tr{ top:15%; right:15%; border-width:2px 2px 0 0; }

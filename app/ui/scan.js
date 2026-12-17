@@ -22,6 +22,7 @@
  */
 import { OneEuro } from '../../engine/filters.js';
 import * as K from './classic.js';
+import * as V from './cover.js';
 
 // ── UX timings (docs/03 S3/S4, 03a §3.3–§3.6) ───────────────────────────────────────────────────────
 export const T = Object.freeze({
@@ -135,7 +136,18 @@ export async function mount(root, ctx) {
   const { stage, tracker, engine, env } = ctx.services;
   const i18n = ctx.i18n;
   const layer = ctx.regions.stageLayer;
-  const progress = ctx.chrome.progress;
+  // the salon's progress (hidden chrome), mirrored on the cover shoot's 2 px line along the top of the box
+  const P0 = ctx.chrome.progress;
+  const shootLine = h('div', { class: 'v-shoot__line', 'aria-hidden': 'true' });
+  const setShootP = (v) => shootLine.style.setProperty('--p', String(Math.max(0, Math.min(1, isNum(v) ? v : 0))));
+  const progress = {
+    reset() { P0.reset(); setShootP(0); },
+    act(i, v = 0) { P0.act(i, v); setShootP((i + v) / 3); },
+    fill(i, v) { P0.fill(i, v); setShootP((i + v) / 3); },
+    done(i) { P0.done(i); setShootP((i + 1) / 3); },
+    allDone() { P0.allDone(); setShootP(1); },
+    blink() { P0.blink(); },
+  };
   const LM = engine.landmarks;
   const CAL = engine.CALIBRATION;
   const REGIONS = act1Regions(LM.SCAN_DOTS, LM.FACE_OVAL);
@@ -181,28 +193,44 @@ export async function mount(root, ctx) {
   const trust = h('p', { class: 'trust-line scan-trust', i18n: ['chrome.uploaded', { n: ctx.store.get('uploads') ?? 0 }] });
   const bottom = h('div', { class: 'scan-bottom' },
     h('div', { class: 'scan-head' }, title, sub, pct, loadNote), checkRow, chip.el, f3, h('div', { class: 'scan-spacer' }), slot, cal, trust);
-  // ── the classic layout (app/ui/classic.js): site header · «تحليل عميق للوجه» · the camera box · the block above ──
-  // The ONE stage is docked into the box; the engine's guidance chip rides at its top like the old bubble, and the act
-  // title + three gold step dots sit at its foot. Everything still comes from the same engine state as before.
-  const stepLabel = h('div', { class: 'c-status__label', i18n: 'c.scan.step1' });
-  const stepText = h('div', { class: 'c-status__text' });
-  const stepDots = [0, 1, 2].map(() => h('div', { class: 'c-dot' }));
-  const scanLine = h('div', { class: 'c-scanline', 'aria-hidden': 'true' });
-  const camBox = h('div', { class: 'c-cam' },
-    ...['tl', 'tr', 'bl', 'br'].map((k) => h('div', { class: `c-corner c-corner--${k}`, 'aria-hidden': 'true' })),
-    scanLine, h('div', { class: 'c-guide' }, chip.el),
-    h('div', { class: 'c-status', 'aria-hidden': 'true' }, stepLabel, stepText, h('div', { class: 'c-status__dots' }, ...stepDots)));
+  // ── «ISSUE 01 · COVER SHOOT» (app/ui/cover.js): the issue's deep page, the live 3:4 box with its 2 px progress line,
+  // the engine's guidance as one line of text under it, and three cover lines that fill as the scan goes:
+  // شكل وجهك / FACE SHAPE (act I) · مقاسك / SIZE (act II) · اللي يليق فيك / YOUR PICKS (act III). Their VALUES are the
+  // engine's (the analysis), written in when it exists; until then a line only shows which act is on. The salon's own
+  // instruments (the three-O reticle that lands on the eyes and the bridge) still draw on the docked stage.
+  const stepText = h('span', { class: 'sr-only' });
+  const coverLine = (key, en) => {
+    const val = h('span', { class: 'v-line__val', 'aria-hidden': 'true' });
+    return { val, el: h('div', { class: 'v-line' }, h('span', { class: 'v-line__k' }, h('span', { i18n: key }), V.kicker(ctx, en)), val) };
+  };
+  const lines = [coverLine('v.s.shape', 'FACE SHAPE'), coverLine('v.s.size', 'SIZE'), coverLine('v.s.picks', 'YOUR PICKS')];
+  const camBox = h('div', { class: 'c-cam v-shoot__box' }, shootLine);
+  const print = V.printLayer(ctx);
   const leave = () => { stage.stopCamera('user'); ctx.go('intro', { back: true }); };
-  root.append(K.siteHeader(ctx), h('div', { class: 'c-wrap' }, K.screenHeader(ctx, { title: 'c.scan.title', onBack: leave }), camBox, bottom));
+  root.classList.add('v-page', 'v-shoot');
+  root.append(h('div', { class: 'v-sheet' },
+    V.topBar(ctx, { onBack: leave, kick: 'ISSUE 01 · COVER SHOOT' }),
+    camBox,
+    h('div', { class: 'v-shoot__guide' }, chip.el),
+    h('div', { class: 'v-lines' }, ...lines.map((l) => l.el)),
+    bottom), print.el);
   const undock = K.dockStage(ctx, camBox);
-  /** Step 1 = camera / align / lock · step 2 = acts I–II (measuring) · step 3 = act III + freeze (choosing). */
+  /** act I → the face-shape line, act II → the size line, act III → the picks line; earlier lines are done. */
   function syncStep(m) {
-    const k = m === 'act3' || m === 'freeze' ? 2 : m === 'act1' || m === 'act2' || m === 'act2-done' ? 1 : 0;
-    i18n.bind(stepLabel, `c.scan.step${k + 1}`);
-    stepDots.forEach((d, i) => { d.classList.toggle('is-active', i === k); d.classList.toggle('is-done', i < k); });
-    scanLine.classList.toggle('is-on', m === 'act1' || m === 'act2');
+    const k = { act1: 0, act2: 1, 'act2-done': 2, act3: 2, freeze: 3 }[m] ?? -1;
+    lines.forEach((l, i) => { l.el.classList.toggle('is-active', i === k); l.el.classList.toggle('is-done', i < k); });
   }
   syncStep('camera');
+  /** The engine's own words on the cover lines: its shape word, its size class, and how many frames it picked. */
+  function fillLines(a) {
+    const shape = K.shapeText(ctx, a);
+    const rec = a?.recommendation, size = rec?.size?.available ? rec.size.classes?.label : null;
+    const n = (rec?.picks || []).length;
+    lines[0].val.textContent = shape || '';
+    lines[1].val.textContent = size || ''; lines[1].val.lang = 'en'; lines[1].val.dir = 'ltr'; lines[1].val.classList.add('v-k');
+    lines[2].val.textContent = n ? ctx.t('v.s.picksN', { n: ctx.fmt.num(n) }) : '';
+    lines.forEach((l) => l.el.classList.toggle('has-val', !!l.val.textContent));
+  }
   ctx.subscribe('uploads', (n) => i18n.bind(trust, 'chrome.uploaded', { n: n ?? 0 }));
 
   // ── state ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -719,6 +747,10 @@ export async function mount(root, ctx) {
       ctx.toast({ key: 't.error', kind: 'warn' }); ctx.go('align'); return;
     }
     const rec = analysis.recommendation;
+    fillLines(analysis);
+    // «نطبع عددك…»: once the lines show the engine's values, the print page covers act III (the engine choosing) until
+    // the contents page; it lasts exactly what act III already lasted, never longer
+    ctx.timeout(() => { if (alive(my) && state === 'analyze') print.show(Math.max(300, T.act3Ms - 600 + T.freezeMs)); }, 600);
     const n = rec.counts?.considered;
     if (isNum(n) && n > 0) setSub('s4.act3.sub', { n });
     hideCalipers(true); gDots.classList.add('is-gone');
@@ -797,6 +829,8 @@ export async function mount(root, ctx) {
   }
 
   function resetS4() {
+    print.hide();
+    lines.forEach((l) => { l.val.textContent = ''; l.el.classList.remove('has-val'); });
     gDots.replaceChildren(); gDots.classList.remove('is-quiet', 'is-gone'); dots = [];
     gIris.replaceChildren(); gCal.replaceChildren(); labels.replaceChildren(); cals.clear(); hideCalipers(false);
     zoe.replaceChildren(); act3 = null; session = null; pSmooth = 0; calStr = ''; pct.hidden = true;

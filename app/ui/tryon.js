@@ -96,6 +96,7 @@ export async function mount(root, ctx) {
   await ensureStyles();
   const C = ctx.components, { h } = C;
   const K = await import('./classic.js');
+  const V = await import('./cover.js');
   const { stage, engine, tracker, bridge } = ctx.services;
   const RM = () => ctx.flags.reducedMotion;
   const F = await ctx.services.render.frames();
@@ -112,7 +113,7 @@ export async function mount(root, ctx) {
   // The face try-on is off (owner, 2026-12-17: the flat frame on the face does not look good; it returns as 3D frames),
   // so the studio always shows the product itself and the camera is stopped here.
   let mode = 'sigil';
-  root.classList.add('c-page', 'c-studio', 'tryon');
+  root.classList.add('c-page', 'c-studio', 'tryon', 'v-page', 'v-frame');
 
   // selection: the tapped card, else the stored one, else the engine's first pick
   let sel = ctx.payload.selected || ctx.store.get('selected');
@@ -134,20 +135,19 @@ export async function mount(root, ctx) {
   const shareShot = h('button', { class: 'c-pc c-pc--gold', type: 'button' }, K.icon(ctx, 'share'), h('span', { i18n: 'c.studio.share' }));
   const shot = h('div', { class: 'c-shot', hidden: true }, shotImg, h('div', { class: 'c-shot__actions' }, retake, shareShot));
   const loading = h('div', { class: 'c-loading' }, h('div', { class: 'c-spin', 'aria-hidden': 'true' }), h('p', { i18n: 'a11y.loading' }));
-  const camBox = h('div', { class: 'c-cam' }, status, change, hint, snap, flash, shot, loading);
-  const bar = h('div', { class: 'c-bar' });
-  const matchCard = h('div', { class: 'c-matchcard' });
-  const actions = h('div', { class: 'c-actions' });
-  root.append(K.siteHeader(ctx), h('div', { class: 'c-wrap' },
-    K.screenHeader(ctx, { title: 'c.studio.title', onBack: () => toGrid() }),
-    camBox,
-    bar, matchCard,
-    h('div', { class: 'c-guarantee' },                       // the store's own promise (the old room's «الضمان الذهبي»)
-      h('div', { class: 'c-guarantee__icon', 'aria-hidden': 'true' }, K.icon(ctx, 'shield')),
-      h('div', { class: 'c-guarantee__text' },
-        h('div', { class: 'c-guarantee__title', i18n: 'c.g.title' }),
-        h('div', { class: 'c-guarantee__desc', i18n: 'c.g.desc' }))),
-    actions, K.footer(ctx)));
+  // «غلاف» (app/ui/cover.js): the page takes the frame's colour. The deep block carries its number in the issue and the
+  // ENGINE's verdict as a cover line (SUITS YOU · «تليق فيك مرّة» …); the photo sits on the frame's tint with the gold
+  // guarantee seal; then its colour and price, the engine's first reason as a pull quote, and the two buttons.
+  const camBox = h('div', { class: 'c-cam v-photo' }, status, hint, snap, flash, shot, loading);
+  const head = h('div', { class: 'v-fhead v-deep' });
+  const bar = h('div', { class: 'v-finfo' });
+  const matchCard = h('div', { class: 'v-why' });
+  const actions = h('div', { class: 'v-duo v-factions' });
+  const more = h('div', { class: 'v-fmore' });
+  root.append(h('div', { class: 'v-sheet' },
+    head,
+    h('div', { class: 'v-photowrap' }, camBox, V.seal(ctx)),
+    h('div', { class: 'v-fbody' }, bar, matchCard, actions, more)));
   let undock = mode === 'sigil' ? () => {} : K.dockStage(ctx, camBox);
   change.addEventListener('click', () => toGrid());
   function toGrid() { ctx.go('results', { back: true }); }
@@ -235,7 +235,7 @@ export async function mount(root, ctx) {
     const s = current(); const f = frameById(s?.frameId);
     if (tr && f) tr.setFrame(f, s.colorwayId, { animate: animate && !RM() });
     if (!stage.live) renderStillLoop();
-    drawSigil(); renderBar(); renderMatch(); renderActions();
+    drawSigil(); renderHead(); renderBar(); renderMatch(); renderActions();
   }
   function setColour(cwId) {
     const s = current(); if (!s) return;
@@ -246,46 +246,56 @@ export async function mount(root, ctx) {
   }
   const scoredNow = () => { const s = current(); return s ? scoredFor(analysis, s.frameId, s.colorwayId, engine, prefs()) : null; };
 
+  /** The deep block: its place in the issue, and the engine's verdict as the cover line. */
+  const KICK = Object.freeze({ perfect: 'SUITS YOU', high: 'SUITS YOU TOO', neutral: 'WORKS FOR YOU', avoid: 'NOT YOUR FIT' });
+  function renderHead() {
+    const s = current(); const f = frameById(s?.frameId);
+    head.replaceChildren(); if (!f) return;
+    V.setIssue(ctx.regions.app, V.issueFor(f));
+    const cls = K.matchClass(rec, f.id, scoredNow());
+    const order = K.rankAll(analysis, engine, prefs()).findIndex((it) => (it.frame.modelId || it.frame.id) === (f.modelId || f.id));
+    const n = order >= 0 ? `${String(order + 1).padStart(2, '0')} · ` : '';
+    head.append(V.topBar(ctx, { onBack: () => toGrid(), kick: `${n}${(f.name?.en || nameOf(f)).toUpperCase()}` }),
+      V.kicker(ctx, KICK[cls], 'v-fhead__kick'),
+      h('h1', { class: 'v-fhead__h', i18n: `v.f.${cls}` }));
+  }
   function renderBar() {
     const s = current(); const f = frameById(s?.frameId);
     bar.replaceChildren(); if (!f) return;
     const cw = colourwayOf(f, s.colorwayId);
-    const img = K.productImage(f);
-    const thumb = h('div', { class: 'c-bar__thumb', 'aria-hidden': 'true' }, img ? h('img', { src: img, alt: '' }) : h('canvas'));
-    if (!img) requestAnimationFrame(() => drawFrameArt(thumb.firstElementChild, F, f, cw, { w: 48, h: 28 }));
     const sc = scoredNow();
     const size = sc?.fit?.sizeLabel || f.sizeLabel || null;
-    const meta = [];
-    if (isNum(f.price?.amount)) meta.push(ctx.fmt.priceHTML(f.price.amount));
-    if (size) meta.push(`<bdi dir="ltr">${size}</bdi>`);
-    if ((f.colorways || []).length > 1 && cw?.name?.[ctx.lang]) meta.push(C.numbersToHTML(cw.name[ctx.lang]));
-    bar.append(thumb, h('div', { class: 'c-bar__info' },
-      h('div', { class: 'c-bar__name', lang: 'en', dir: 'ltr', text: nameOf(f) }),
-      h('div', { class: 'c-bar__meta', html: meta.join(' · ') })));
+    const bits = [cw?.name?.[ctx.lang] ? C.numbersToHTML(cw.name[ctx.lang]) : null, size ? `<bdi dir="ltr">${size}</bdi>` : null].filter(Boolean);
+    bar.append(...[h('span', { class: 'v-finfo__c', html: bits.join(' · ') }),
+      isNum(f.price?.amount) ? h('span', { class: 'v-finfo__p', html: ctx.fmt.priceHTML(f.price.amount) }) : null].filter(Boolean));
   }
 
+  /** «WHY IT WORKS»: the engine's first reason, verbatim, as a pull quote (for a frame it rejects: why not). */
   function renderMatch() {
     const s = current(); const f = frameById(s?.frameId);
     matchCard.replaceChildren(); if (!f) return;
     const sc = scoredNow();
     const cls = K.matchClass(rec, f.id, sc);
-    matchCard.className = `c-matchcard c-matchcard--${cls}`;
-    const fill = h('div', { class: 'c-matchcard__bar' });
-    const lines = saneReasons(sc?.reasons).slice(0, 2).map((r) => r.text?.[ctx.lang] ?? r.text?.en).filter(Boolean);
+    // the quote is said in words, no millimetres (the catalogue's sizes are still being re-measured, owner 2026-12-17):
+    // the engine's reasons that carry no number, else a plain line for the verdict
+    const plain = (x) => x && !/[0-9٠-٩]/.test(x);
+    const lines = saneReasons(sc?.reasons).map((r) => r.text?.[ctx.lang] ?? r.text?.en).filter(plain).slice(0, 2);
     if (cls === 'avoid') {
-      const out = outOfRange(sc);
-      if (out) lines.unshift(out.d ? ctx.t(`s6.came.${out.dir}`, { d: out.d }) : ctx.t(`s6.came.${out.dir}0`));
       const nr = (rec.notRecommended || []).find((n) => n.frameId === f.id);
-      if (!lines.length && nr?.text) lines.push(nr.text[ctx.lang] ?? nr.text.en);
+      const why = nr?.text ? (nr.text[ctx.lang] ?? nr.text.en) : null;
+      if (plain(why)) lines.unshift(why);
+      else if (outOfRange(sc)) lines.unshift(ctx.t(outOfRange(sc).dir === 'narrower' ? 'v.why.narrow' : 'v.why.wide'));
     }
+    if (!lines.length) lines.push(ctx.t(cls === 'avoid' ? 'v.why.avoid' : 'v.why.fit'));
     const opts = (sc?.sizeOptions || []).map((o) => o.sizeLabel).filter(Boolean);
     const sizeChip = rec.size?.confirmSize && opts.length
-      ? h('span', { class: 'c-sizechip', i18n: opts.length > 1 ? ['s6.size.confirm', { a: opts[0], b: opts[1] }] : ['s6.size.one', { a: opts[0] }] }) : null;
-    matchCard.append(
-      h('div', { class: 'c-matchcard__head' }, h('div', { class: 'c-matchcard__rating', i18n: `c.m.${cls}` }), sizeChip),
-      h('div', { class: 'c-matchcard__barwrap', 'aria-hidden': 'true' }, fill),
-      h('div', { class: 'c-matchcard__msg' }, ...lines.slice(0, 2).map((t) => h('p', { html: C.numbersToHTML(t) }))));
-    C.afterPaint(() => { fill.style.inlineSize = `${K.MATCH_BAR[cls]}%`; });
+      ? h('p', { class: 'v-why__size', i18n: opts.length > 1 ? ['s6.size.confirm', { a: opts[0], b: opts[1] }] : ['s6.size.one', { a: opts[0] }] }) : null;
+    matchCard.classList.toggle('is-avoid', cls === 'avoid');
+    matchCard.hidden = !lines.length && !sizeChip;
+    matchCard.append(...[V.kicker(ctx, cls === 'avoid' ? 'WHY NOT' : 'WHY IT WORKS', 'v-why__kick'),
+      lines[0] ? h('p', { class: 'v-why__q', html: C.numbersToHTML(lines[0]) }) : null,
+      lines[1] ? h('p', { class: 'v-why__more', html: C.numbersToHTML(lines[1]) }) : null,
+      sizeChip].filter(Boolean));
   }
 
   // ── actions: add to the cart · the product page · why · copy the link ───────────────────────
@@ -293,23 +303,20 @@ export async function mount(root, ctx) {
   const bagHas = (s) => (ctx.store.get('bag')?.items || []).some((i) => i.frameId === s?.frameId && i.colorwayId === s?.colorwayId);
   function renderActions() {
     const s = current(); const f = frameById(s?.frameId);
-    actions.replaceChildren(); addBtn = null; if (!f) return;
+    actions.replaceChildren(); more.replaceChildren(); addBtn = null; if (!f) return;
     let primary;
-    if (soldOut(f.id, s.colorwayId)) primary = h('button', { class: 'c-action c-action--primary', type: 'button', disabled: true, i18n: 'c.studio.soldout' });
-    else if (bagHas(s)) primary = h('button', { class: 'c-action c-action--primary', type: 'button', on: { click: goCart } }, K.icon(ctx, 'cart'), h('span', { i18n: 's8.cart' }));
+    if (soldOut(f.id, s.colorwayId)) primary = h('button', { class: 'v-btn', type: 'button', disabled: true, i18n: 'c.studio.soldout' });
+    else if (bagHas(s)) primary = h('button', { class: 'v-btn', type: 'button', i18n: 's8.cart', on: { click: goCart } });
     else {
-      primary = h('button', { class: 'c-action c-action--primary', type: 'button', on: { click: () => add(primary) } }, K.icon(ctx, 'cart'), h('span', { i18n: 's6.add' }));
+      primary = h('button', { class: 'v-btn', type: 'button', i18n: 's6.add', on: { click: () => add(primary) } });
       addBtn = primary;
       if (ctx.store.get('bag')?.status === 'adding') primary.setAttribute('aria-busy', 'true');
     }
     const pid = productIdOf(f, colourwayOf(f, s.colorwayId));
-    const page = pid || f.salla?.url ? h('button', { class: 'c-action c-action--page', type: 'button', on: { click: () => openPage(pid, f) } }, K.icon(ctx, 'arrow'), h('span', { i18n: 'c.studio.page' })) : null;
-    if (page) primary.classList.add('c-action--duo');
-    const why = h('button', { class: 'c-action', type: 'button', on: { click: () => ctx.go('detail', { selected: current() }) } }, K.icon(ctx, 'info'), h('span', { i18n: 'c.studio.why' }));
-    const url = f.salla?.url || null;
-    const copy = url ? h('button', { class: 'c-action', type: 'button', on: { click: () => copyLink(url) } }, K.icon(ctx, 'link'), h('span', { i18n: 'c.studio.copy' })) : null;
-    actions.append(primary, page, why, copy);
-    if (!copy) why.style.gridColumn = 'span 2';
+    const page = pid || f.salla?.url ? h('button', { class: 'v-btn v-btn--line', type: 'button', i18n: 'c.studio.page', on: { click: () => openPage(pid, f) } }) : null;
+    actions.classList.toggle('is-one', !page);
+    actions.append(...[primary, page].filter(Boolean));
+    more.append(h('button', { class: 'v-link', type: 'button', i18n: 'c.studio.why', on: { click: () => ctx.go('detail', { selected: current() }) } }));
   }
   /** The product's own store page. Already on it (the room was opened from this product)? Just close the room. */
   function openPage(pid, f) {
@@ -327,10 +334,6 @@ export async function mount(root, ctx) {
     // embedded: the storefront loader navigates to /cart (bridge 'openCart'); standalone: <store>/cart (BRIDGE_CONFIG / ?store=)
     if (bridge.openCart?.()) return;
     ctx.toast({ key: 's8.inBag', kind: 'success' });
-  }
-  async function copyLink(url) {
-    try { await navigator.clipboard.writeText(url); ctx.toast({ key: 'c.studio.copied', kind: 'success' }); }
-    catch { ctx.toast({ text: url }); }
   }
   ctx.subscribe('bag', (b) => {
     if (!b) return;
@@ -405,7 +408,7 @@ export async function mount(root, ctx) {
   return {
     on(type, d) {
       if (type === 'overlay' && !d.open) { putCurrent({ animate: false }); nextTour(1400); }
-      if (type === 'lang' || type === 'gender') { renderBar(); renderMatch(); renderActions(); }
+      if (type === 'lang' || type === 'gender') { renderHead(); renderBar(); renderMatch(); renderActions(); }
       if (type === 'lite' && d.on) tr?.setEffects({ quality: 'lite' });
     },
     unmount() {
