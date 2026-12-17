@@ -328,7 +328,7 @@ export const STRINGS = Object.freeze({
 
   // ── F2 · Camera denied / missing / busy ──────────────────────────────────────────────────────
   'f2.title': ['الكاميرا مقفلة', null, 'The camera is off'],
-  'f2.body': ['عادي، نقدر نكمّل بطريقة ثانية — أو تفتح الإذن من الإعدادات.', 'عادي، نقدر نكمّل بطريقة ثانية — أو تفتحين الإذن من الإعدادات.', 'No problem. We can continue another way, or you can allow it in Settings.'],
+  'f2.body': ['التحليل يحتاج الكاميرا — افتح لها الإذن من الإعدادات وجرّب مرة ثانية. وصورتك ما تطلع من جوالك.', 'التحليل يحتاج الكاميرا — افتحي لها الإذن من الإعدادات وجرّبي مرة ثانية. وصورتك ما تطلع من جوالك.', 'The analysis needs the camera. Allow it in Settings and try again. Your picture never leaves your phone.'],
   'f2.ios': ['في سفاري: اضغط «ᴀA» في شريط العنوان ← إعدادات موقع الويب ← الكاميرا ← السماح', 'في سفاري: اضغطي «ᴀA» في شريط العنوان ← إعدادات موقع الويب ← الكاميرا ← السماح', 'In Safari: tap “ᴀA” in the address bar → Website Settings → Camera → Allow'],
   'f2.android': ['في كروم: اضغط رمز الإعدادات جنب الرابط ← الأذونات ← الكاميرا ← السماح', 'في كروم: اضغطي رمز الإعدادات جنب الرابط ← الأذونات ← الكاميرا ← السماح', 'In Chrome: tap the settings icon by the URL → Permissions → Camera → Allow'],
   'f2.retry': ['حاول مرة ثانية', 'حاولي مرة ثانية', 'Try again'],
@@ -357,7 +357,7 @@ export const STRINGS = Object.freeze({
   'f5.slow': ['النت بطيء شوي… تقريبًا خلصنا', null, 'Slow connection… almost there'],
   'f5.once': ['نحمّل أداة القياس مرة وحدة، والمرات الجاية أسرع', null, 'The measuring tool loads once. Next time is faster.'],
   'f5.fail': ['ما قدرنا نحمّل أداة القياس', null, "We couldn't load the measuring tool"],
-  'f5.unsupported': ['جهازك ما يدعم البروفة المباشرة — جرّب بسيلفي أو بدون كاميرا', 'جهازك ما يدعم البروفة المباشرة — جرّبي بسيلفي أو بدون كاميرا', "This device can't run the live Fitting. Try a selfie or skip the camera."],
+  'f5.unsupported': ['جهازك ما يدعم التحليل بالكاميرا — جرّب من جوال ثاني أو متصفح أحدث', 'جهازك ما يدعم التحليل بالكاميرا — جرّبي من جوال ثاني أو متصفح أحدث', "This device can't run the camera analysis. Try another phone or a newer browser."],
   'f5.lite': ['خففنا المؤثرات عشان تمشي أسرع', null, 'We lightened the effects so it runs smoother'],
 
   // ── F6 · Fitting without camera ──────────────────────────────────────────────────────────────
@@ -586,7 +586,8 @@ export const STRINGS = Object.freeze({
   'c.m.avoid': ['ما ننصحك فيها', null, 'Not for you'],
   'c.badge.optical': ['BLUE LIGHT', null, 'BLUE LIGHT'],
   'c.badge.sun': ['SUNGLASSES', null, 'SUNGLASSES'],
-  'c.studio.title': ['التجربة الافتراضية', null, 'Virtual try-on'],
+  'c.studio.title': ['تفاصيل النظارة', null, 'The frame'],
+  'c.studio.page': ['صفحة المنتج', null, 'Product page'],
   'c.studio.change': ['غيّر النظارة', 'غيّري النظارة', 'Change glasses'],
   'c.studio.hint': ['📸 اضغط للتصوير', '📸 اضغطي للتصوير', '📸 Tap to take a photo'],
   'c.studio.snap': ['تصوير', null, 'Take a photo'],

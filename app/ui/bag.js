@@ -33,7 +33,7 @@ export function cartOptions(frame, cw, { attachPd = false, pdMm = null, fmtNum =
 export async function mount(root, ctx) {
   await ensureStyles();
   const C = ctx.components, { h } = C;
-  const { engine, bridge } = ctx.services;
+  const { engine, bridge, stage } = ctx.services;
   const rec = ctx.store.get('analysis')?.recommendation;
   const sel = ctx.payload.selected || ctx.store.get('selected');
   const frame = engine.catalog.frameById(sel?.frameId);
@@ -65,6 +65,9 @@ export async function mount(root, ctx) {
       ctx.announce(ctx.t('t.added'));
       bridge.event('facefit_add_to_cart');
       finish(200);
+      // in the store: the product is in the cart (Salla shows its own notice), so the room closes (owner, 2026-12-17)
+      // (a plain timer: this overlay unmounts at finish(), which clears its own ctx timers)
+      if (r.via === 'bridge' && bridge.embedded) setTimeout(() => { stage?.stopCamera?.('exit'); bridge.close(); }, 450);
     } else {
       ctx.store.set({ bag: { ...bag, status: 'failed', error: r.error } });
       ctx.toast({ key: navigator.onLine === false ? 'f7.cartOffline' : 't.addFail', kind: 'warn',
@@ -73,7 +76,8 @@ export async function mount(root, ctx) {
     }
   }
 
-  if (pdOffer(rec, frame)) {
+  // the PD question only when the catalogue has a field to carry it (otherwise it would only slow the add)
+  if (pdOffer(rec, frame) && (cw?.salla?.pdOptionKey ?? frame?.salla?.pdOptionKey)) {
     // auto-height sheet: primary at inline-start, ring at inline-end (03 §13.1)
     sheet = C.createSheet({ host: ctx.regions.sheetHost, detents: 'auto', modal: true, dismissible: true, labelKey: 's6.add', dialog: true,
       onDetent: (d) => { if (d === 'closed' && !answered) cancel(); } });

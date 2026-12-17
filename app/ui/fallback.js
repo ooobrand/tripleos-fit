@@ -84,8 +84,7 @@ export async function mount(root, ctx) {
   /** Start the camera INSIDE the tap and hand the promise to the camera state (02 §6.1, docs/04 §2.1). */
   const startCam = (extra = {}) => { const cameraStart = stage.startCamera(); cameraStart.catch(() => {}); ctx.go('camera', { cameraStart, ...extra }); };
   const retryPill = (label = 'f2.retry') => C.oPill({ label, onClick: (_e, btn) => startCam({ origin: capOf(btn) }) });
-  const selfieBtn = (primary = false) => (primary ? C.oPill({ label: 'f2.selfie', onClick: () => ctx.go('photo') }) : C.ringBtn({ label: 'f2.selfie', onClick: () => ctx.go('photo') }));
-  const nocam = (label = 'f2.nocam') => C.textLink({ label, onClick: () => ctx.go('quiz') });
+  // no selfie / no-camera routes from here: the analysis always opens the camera (owner, 2026-12-17)
   const capOf = (btn) => { const r = (btn.cap || btn).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const pathList = (key) => {
     const steps = stepsOf(ctx.t(key));
@@ -111,9 +110,8 @@ export async function mount(root, ctx) {
     return [pointer, head('f1.title'), para('f1.body', { browser }),
       h('p', { class: 'fb-wink', i18n: 'f1.steps' }),
       h('div', { class: 'fb-actions' }, copy,
-        intent ? C.ringBtn({ label: 'f1.chrome', onClick: async () => { location.href = intentOf(await pageLink) || intent; } }) : null,
-        selfieBtn()),
-      h('div', { class: 'pair' }, C.textLink({ label: 'f1.anyway', onClick: () => startCam() }), h('span', { class: 'sep', text: '·', 'aria-hidden': 'true' }), nocam('f1.nocam'))];
+        intent ? C.ringBtn({ label: 'f1.chrome', onClick: async () => { location.href = intentOf(await pageLink) || intent; } }) : null),
+      h('div', { class: 'pair' }, C.textLink({ label: 'f1.anyway', onClick: () => startCam() }))];
   }
   async function copyLink(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch { /* webviews: fall back */ }
@@ -131,20 +129,15 @@ export async function mount(root, ctx) {
     return [head(missing ? 'f2.missing' : 'f2.title'),
       para(code === 'busy' ? 'f2.busy' : 'f2.body'),
       code === 'denied' ? pathList(env.platform === 'ios' ? 'f2.ios' : 'f2.android') : null,
-      h('div', { class: 'fb-actions' }, missing ? selfieBtn(true) : retryPill(), missing ? null : selfieBtn()),
-      h('p', { class: 'fb-note' }, C.oEl({ D: 12 }), h('span', { i18n: 'f2.selfie.note' })),
-      h('div', { class: 'pair' }, nocam())];
+      h('div', { class: 'fb-actions' }, retryPill())];
   }
 
   // ── F5 · load failed / unsupported ───────────────────────────────────────────────────────────────────────
   function f5(payload) {
     const failed = payload.code === 'load-failed';
     return [head(failed ? 'f5.fail' : 'f5.unsupported'),
-      h('div', { class: 'fb-actions' },
-        failed ? C.oPill({ label: 'f2.retry', onClick: (_e, btn) => { C.setBusy(btn, true); tracker.retry().catch(() => {}); startCam({ origin: capOf(btn) }); } }) : selfieBtn(true),
-        failed ? selfieBtn() : null),
-      h('p', { class: 'fb-note' }, C.oEl({ D: 12 }), h('span', { i18n: 'f2.selfie.note' })),
-      h('div', { class: 'pair' }, nocam())];
+      failed ? h('div', { class: 'fb-actions' },
+        C.oPill({ label: 'f2.retry', onClick: (_e, btn) => { C.setBusy(btn, true); tracker.retry().catch(() => {}); startCam({ origin: capOf(btn) }); } })) : null];
   }
 
   // ── F2 selfie · photo mode (02 §4.4): decoded, landmarked and measured on the device, never uploaded ───────

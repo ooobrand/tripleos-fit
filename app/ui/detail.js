@@ -57,7 +57,8 @@ export async function mount(root, ctx) {
   const axis = sel.slot === 1 ? 'v' : 'h';
   const portalCanvas = h('canvas', { class: 'detail-portal__cv', 'aria-hidden': 'true' });
   const portal = h('div', { class: `detail-portal${frame ? '' : ' is-empty'}` }, portalCanvas, C.oEl({ D: 'var(--portal-d)', axis, cls: 'detail-portal__ring' }));
-  const liveSeg = stage.live || ctx.store.get('camera')?.status === 'stopped'
+  const TRYON_OFF = true;                         // the face try-on is off until the 3D frames (see tryon.js)
+  const liveSeg = !TRYON_OFF && (stage.live || ctx.store.get('camera')?.status === 'stopped')
     ? C.segmented({ options: [{ value: 'live', label: 's7.live' }, { value: 'still', label: 's7.still' }], value: stage.live ? 'live' : 'still', labelKey: 's7.live', onChange: (v) => setLive(v === 'live') })
     : null;
   const portalWrap = h('div', { class: 'detail-portalwrap' }, portal, liveSeg ? h('div', { class: 'detail-live' }, liveSeg.el) : null);
@@ -190,7 +191,7 @@ export async function mount(root, ctx) {
 
   // ── Portal Morph (03 §6.2.16): the stage closes to a circle on the face while the sheet rises ─────
   const stageEl = ctx.regions.stage;
-  const face0 = stage.lastFrame ? faceBox(stage.lastFrame, stage, engine.landmarks.FACE_OVAL, 1.1) : null;
+  const face0 = !TRYON_OFF && stage.lastFrame ? faceBox(stage.lastFrame, stage, engine.landmarks.FACE_OVAL, 1.1) : null;
   if (face0 && !RM()) {
     const fx = stage.size.viewW - face0.cx, fy = face0.cy;
     stageEl.animate([{ clipPath: `circle(150% at ${fx}px ${fy}px)` }, { clipPath: `circle(${Math.round(face0.s / 2)}px at ${fx}px ${fy}px)` }],
@@ -201,7 +202,14 @@ export async function mount(root, ctx) {
   let box = null, raf = 0;
   const sizePortal = () => { const w = portal.getBoundingClientRect().width * 0.88 || 206; const dpr = Math.min(devicePixelRatio || 1, 2); portalCanvas.width = portalCanvas.height = Math.round(w * dpr); };
   C.afterPaint(sizePortal);
+  function drawProduct() {
+    if (!frame) return;
+    portal.classList.add('is-product');
+    const w = portal.getBoundingClientRect().width * 0.7 || 164;
+    drawFrameArt(portalCanvas, F, frame, colourwayOf(frame, sel.colorwayId), { w, h: w * 0.5 });
+  }
   function drawPortal(frameNow) {
+    if (TRYON_OFF) { drawProduct(); return; }
     if (!frameNow) return;
     box = smoothBox(box, faceBox(frameNow, stage, engine.landmarks.FACE_OVAL, 1.3), box ? 0.3 : 1);
     const g = portalCanvas.getContext('2d'), P = portalCanvas.width; if (!P) return;
@@ -210,7 +218,8 @@ export async function mount(root, ctx) {
     drawFaceCrop(g, P, box, [face, { src: stage.overlay, kind: 'view' }], stage);
   }
   ctx.onFrame(({ frame: f }) => { if (f) drawPortal(f); });
-  if (!stage.live) {
+  if (TRYON_OFF) C.afterPaint(drawProduct);
+  else if (!stage.live) {
     // still / sigil: draw once from what the stage holds, or the product shot
     C.afterPaint(() => {
       if (stage.lastFrame && ctx.store.get('still')?.canvas) { drawPortal(ctx.store.get('still').frame || stage.lastFrame); ctx.timeout(() => drawPortal(ctx.store.get('still')?.frame || stage.lastFrame), 600); }

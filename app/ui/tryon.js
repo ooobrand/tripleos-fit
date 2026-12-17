@@ -9,7 +9,7 @@
  *
  * Exports the face-crop helpers S7 / S9 reuse (faceBox, drawFaceCrop, drawFrameArt).
  */
-import { ensureStyles, trayPicks, colourwayOf, scoredFor, isSoldOut, saneReasons, outOfRange } from './results.js';
+import { ensureStyles, trayPicks, colourwayOf, scoredFor, isSoldOut, saneReasons, outOfRange, productIdOf } from './results.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -108,9 +108,10 @@ export async function mount(root, ctx) {
   const frameById = (id) => engine.catalog.frameById(id);
   const soldOut = (id, cwId) => isSoldOut(frameById(id), cwId ?? null, demoSold);
 
-  // mode: 'live' (camera / demo stream) · 'still' (photo, frozen portrait) · 'sigil' (no camera: the product alone)
-  const m0 = metrics();
-  let mode = ctx.payload.sigil || !m0 || m0.source === 'manual' ? 'sigil' : m0.source === 'photo' ? 'still' : 'live';
+  // mode: 'live' (camera / demo stream) · 'still' (photo, frozen portrait) · 'sigil' (no camera: the product alone).
+  // The face try-on is off (owner, 2026-12-17: the flat frame on the face does not look good; it returns as 3D frames),
+  // so the studio always shows the product itself and the camera is stopped here.
+  let mode = 'sigil';
   root.classList.add('c-page', 'c-studio', 'tryon');
 
   // selection: the tapped card, else the stored one, else the engine's first pick
@@ -140,7 +141,6 @@ export async function mount(root, ctx) {
   root.append(K.siteHeader(ctx), h('div', { class: 'c-wrap' },
     K.screenHeader(ctx, { title: 'c.studio.title', onBack: () => toGrid() }),
     camBox,
-    h('div', { class: 'c-accuracy' }, K.icon(ctx, 'info'), h('span', { i18n: 'c.studio.note' })),
     bar, matchCard,
     h('div', { class: 'c-guarantee' },                       // the store's own promise (the old room's «الضمان الذهبي»)
       h('div', { class: 'c-guarantee__icon', 'aria-hidden': 'true' }, K.icon(ctx, 'shield')),
@@ -182,7 +182,11 @@ export async function mount(root, ctx) {
     }
     if (!alive) return;
     if (mode === 'still' && !ctx.store.get('still')?.canvas) mode = 'sigil';
-    if (mode === 'sigil') { toSigil(); return; }
+    if (mode === 'sigil') {
+      if (stage.live) stage.stopCamera('studio');
+      else if (handed) handed.then(() => { if (stage.live) stage.stopCamera('studio'); }, () => {});
+      toSigil(); return;
+    }
     tr = await ctx.services.tryon(stage.overlay, {});
     if (!alive) { tr.destroy(); tr = null; return; }
     if (ctx.store.get('lite')) tr.setEffects({ quality: 'lite' });
@@ -284,7 +288,7 @@ export async function mount(root, ctx) {
     C.afterPaint(() => { fill.style.inlineSize = `${K.MATCH_BAR[cls]}%`; });
   }
 
-  // ── actions: add to the cart · why · copy the link ──────────────────────────────────────────
+  // ── actions: add to the cart · the product page · why · copy the link ───────────────────────
   let addBtn = null;
   const bagHas = (s) => (ctx.store.get('bag')?.items || []).some((i) => i.frameId === s?.frameId && i.colorwayId === s?.colorwayId);
   function renderActions() {
@@ -298,11 +302,20 @@ export async function mount(root, ctx) {
       addBtn = primary;
       if (ctx.store.get('bag')?.status === 'adding') primary.setAttribute('aria-busy', 'true');
     }
+    const pid = productIdOf(f, colourwayOf(f, s.colorwayId));
+    const page = pid || f.salla?.url ? h('button', { class: 'c-action c-action--page', type: 'button', on: { click: () => openPage(pid, f) } }, K.icon(ctx, 'arrow'), h('span', { i18n: 'c.studio.page' })) : null;
+    if (page) primary.classList.add('c-action--duo');
     const why = h('button', { class: 'c-action', type: 'button', on: { click: () => ctx.go('detail', { selected: current() }) } }, K.icon(ctx, 'info'), h('span', { i18n: 'c.studio.why' }));
     const url = f.salla?.url || null;
     const copy = url ? h('button', { class: 'c-action', type: 'button', on: { click: () => copyLink(url) } }, K.icon(ctx, 'link'), h('span', { i18n: 'c.studio.copy' })) : null;
-    actions.append(primary, why, copy);
+    actions.append(primary, page, why, copy);
     if (!copy) why.style.gridColumn = 'span 2';
+  }
+  /** The product's own store page. Already on it (the room was opened from this product)? Just close the room. */
+  function openPage(pid, f) {
+    if (bridge.embedded && pid && String(ctx.store.get('pid') || '') === String(pid)) { stage.stopCamera('exit'); bridge.close(); return; }
+    if (pid && bridge.openProduct(pid)) return;
+    if (f.salla?.url) { try { window.top.location.href = f.salla.url; } catch { location.href = f.salla.url; } }
   }
   function add(btn) {
     const s = current(); if (!s) return;

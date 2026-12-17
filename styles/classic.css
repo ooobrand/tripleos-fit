@@ -315,6 +315,9 @@ button.c-site__back{ border:0; cursor:pointer; }
 .c-action:active{ background:#f5f5f5; }
 .c-action--primary{ background:var(--c-ink-2); border-color:var(--c-ink-2); color:#fff; grid-column:span 2; padding:16px; font-size:14px; }
 .c-action--primary:active{ background:#333; }
+.c-actions .c-action--duo{ grid-column:auto; }                 /* «أضفها للسلة» beside «صفحة المنتج» */
+.c-action--page{ border-color:var(--c-ink-2); color:var(--c-ink-2); padding:16px; font-size:14px; }
+[dir="ltr"] .c-action--page svg:not([fill="none"]){ transform:scaleX(-1); }   /* the arrow points forward */
 .c-action[disabled]{ opacity:.5; pointer-events:none; }
 .c-action[aria-busy="true"]{ opacity:.7; pointer-events:none; }
 

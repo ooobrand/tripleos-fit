@@ -327,8 +327,7 @@ export async function mount(root, ctx) {
     const pick = (analysis.recommendation?.picks || []).find((p) => p.frameId === item.frame.id);
     const selected = { slot: pick ? pick.slot : 'pick', frameId: item.frame.id, colorwayId: item.colorwayId };
     ctx.store.set({ selected });
-    let cameraStart = null;
-    if (liveSource() && !stage.live) { cameraStart = stage.startCamera(); cameraStart.catch(() => {}); }   // inside the tap
+    const cameraStart = null;                     // the studio shows the product, not the face (no camera)
     const r = card.getBoundingClientRect();
     ctx.go('tryon', { selected, from: 'results', cameraStart, origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } });
   }
