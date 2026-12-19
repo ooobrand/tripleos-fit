@@ -252,19 +252,10 @@ async function boot() {
 
   const services = { tracker, camera, stage, engine, engineReady, tryon, render, bridge, memory, analyze, env, pixels: () => stageDeps.pixels,
     permissionState, storage: LS, setAudience, setType, setReports, warmup };
-  // in the store: pull the room down to close it, like a phone's sheet (app/ui/pull.js · embed/loader.js)
-  installPull({ el: regions.app, bridge, beforeClose: () => stage.stopCamera?.('exit') });
-
   // ── chrome ──────────────────────────────────────────────────────────────────────────────────
   const LEAVE_STATES = ['scan', 'analyze', 'results', 'tryon', 'detail', 'bag'];
   const chrome = C.createChrome(regions.chrome, {
-    onClose: async () => {
-      if (LEAVE_STATES.includes(fsm.base) || LEAVE_STATES.includes(fsm.state)) {
-        const yes = await C.dialog({ host: regions.sheetHost, title: 'dlg.leave.title', body: 'dlg.leave.body', yes: 'dlg.leave.yes', no: 'dlg.leave.no' });
-        if (!yes) return;
-      }
-      exit();
-    },
+    onClose: async () => { if (await askLeave()) exit(); },
     onCollapse: () => { if (fsm.overlay === 'detail') fsm.back(); else bus.emit('chrome:collapse'); },
     onBack: () => { bus.emit('chrome:back'); fsm.back(); },
     onStop: () => {
@@ -277,6 +268,21 @@ async function boot() {
       if (on) C.sound.unlock(); toast({ key: on ? 'chrome.sound.on' : 'chrome.sound.off' }); },
   });
   chrome.setSound(store.get('sound'));
+  /** Past the scan, leaving loses the result: ✕ and the pull both ask first. */
+  const leaveAsks = () => LEAVE_STATES.includes(fsm.base) || LEAVE_STATES.includes(fsm.state);
+  async function askLeave() {
+    if (!leaveAsks()) return true;
+    return !!(await C.dialog({ host: regions.sheetHost, title: 'dlg.leave.title', body: 'dlg.leave.body', yes: 'dlg.leave.yes', no: 'dlg.leave.no' }));
+  }
+  // in the store: pull the room down to close it, like a phone's sheet (app/ui/pull.js · embed/loader.js). Never while
+  // the camera works (a hand moving the phone must not close the room); past the scan the sheet settles back and the
+  // room asks first, exactly like ✕.
+  const NO_PULL = ['camera', 'align', 'scan', 'analyze', 'paused'];
+  installPull({ el: regions.app, bridge,
+    can: () => !NO_PULL.includes(fsm.base) && !NO_PULL.includes(fsm.state),
+    mustAsk: leaveAsks,
+    ask: async () => { if (await askLeave()) exit(); },
+    beforeClose: () => stage.stopCamera?.('exit') });
   bus.on('camera:live', () => chrome.tally.set(true));
   bus.on('camera:stopped', () => chrome.tally.set(false));
   addEventListener('pointerdown', () => { if (store.get('sound')) C.sound.unlock(); }, { once: true, passive: true });
@@ -351,12 +357,15 @@ async function boot() {
     unsupported: { start: null, center: 'mark', end: 'close' }, photo: { start: null, center: 'progress', end: 'close' },
     quiz: { start: null, center: 'progress', end: 'close' }, paused: null,
   };
+  const sentSteps = new Set();
   bus.on('state:change', ({ to }) => {
     if (CHROME[to]) chrome.set(CHROME[to]);
     regions.app.dataset.state = to;
     // an S6 gesture hint must not float over S7's portal / S9's composer (round 2 polish): the full-height screens start clean
     if (to === 'detail' || to === 'share') toaster.hide();
-    if (to === 'tryon' && !store.get('_completeSent')) { store.set({ _completeSent: true }); bridge.event('facefit_complete'); }
+    // funnel steps for the store's own analytics (embed/loader.js → GTM dataLayer, TikTok, Snap), each once per room session
+    const step = { scan: 'facefit_scan', results: 'facefit_results', tryon: 'facefit_complete' }[to];
+    if (step && !sentSteps.has(step)) { sentSteps.add(step); bridge.event(step); }
   });
 
   // ── 5. lifecycle ──────────────────────────────────────────────────────────────────────────

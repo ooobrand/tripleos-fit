@@ -5,14 +5,14 @@
  *   bridge.ready()                         child → parent 'ready' (parent answers 'init')
  *   bridge.onInit(fn)                      fn({ productId, lang, currency, cartCount, pull })   pull: the loader moves its sheet
  *   await bridge.addToCart({ productId, options, frameId, colorwayId })  → { ok, error?, via: 'bridge'|'deeplink'|'none' }
- *   bridge.openProduct(productId) · bridge.openCart() · bridge.event('facefit_open'|'facefit_complete'|'facefit_add_to_cart') · bridge.close()
+ *   bridge.openProduct(productId) · bridge.openCart() · bridge.event(one of EVENTS) · bridge.close()
  *   bridge.drag(dy) · bridge.drop(close)   the room pulled down to close (app/ui/pull.js → embed/loader.js)
  *   await bridge.pageUrl()                 the store page's own URL (loader reply), for «Copy link» in in-app browsers
  *   bridge.storeUrl                        the validated store base for standalone deep links (or null)
  *
  * Privacy (02 §7.3): the parent page runs marketing pixels, so NOTHING about the face ever crosses this bridge.
  * Payloads are rebuilt from a whitelist here (never forwarded as-is): ids, cart options (short primitives) and the
- * three coarse event names. Both directions check event.origin and send with an explicit targetOrigin.
+ * five coarse funnel-step names (never a shape, a size or a score). Both directions check event.origin and send with an explicit targetOrigin.
  *
  * Security (docs/05 X-03):
  *  · validStoreUrl(v) is THE validator for every store URL the app may navigate to (?store=, ?po=, BRIDGE_CONFIG.storeUrl):
@@ -26,7 +26,9 @@
  */
 export const NS = 'ooo-facefit';
 export const V = 1;
-export const EVENTS = Object.freeze(['facefit_open', 'facefit_complete', 'facefit_add_to_cart']);
+// The funnel, in order (embed/loader.js maps them to Snap's CUSTOM_EVENT_1..5 by this position: keep the order).
+// complete = a recommended frame opened from the results (S6), its name kept from the first embed.
+export const EVENTS = Object.freeze(['facefit_open', 'facefit_scan', 'facefit_results', 'facefit_complete', 'facefit_add_to_cart']);
 
 /** Deploy-time configuration: the store origins allowed to embed us, and the store URL for standalone deep links. */
 export const BRIDGE_CONFIG = {

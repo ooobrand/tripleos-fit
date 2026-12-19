@@ -7,10 +7,12 @@
  * downward, and never inside the room's own sheets (they have their own drag, components.js createSheet). Only when
  * the loader said it can move its sheet (init.pull): an older cached loader just ignores the room, as before.
  * The finger is read in SCREEN coordinates: the frame itself moves with the sheet, so its own clientY would stand still.
+ * can() says when a pull may start at all (main.js: never while the camera works); when mustAsk() is true (past the scan)
+ * a pull far enough lets the sheet settle back and calls ask() — the same «leave?» question as ✕.
  */
-const SKIP = '.sheet-wrap, input, textarea, select, [data-no-pull]';
+const SKIP = '.sheet-wrap, .v-coverview, input, textarea, select, [data-no-pull]';
 
-export function installPull({ el, bridge, beforeClose = () => {} } = {}) {
+export function installPull({ el, bridge, can = () => true, mustAsk = () => false, ask = () => {}, beforeClose = () => {} } = {}) {
   if (!el || !bridge?.embedded) return () => {};
   let x0 = 0, y0 = 0, t0 = 0, dy = 0, armed = false, on = false, raf = 0;
 
@@ -24,7 +26,7 @@ export function installPull({ el, bridge, beforeClose = () => {} } = {}) {
 
   function start(e) {
     on = false; dy = 0;
-    if (!bridge.init?.pull || e.touches.length !== 1 || e.target.closest?.(SKIP)) { armed = false; return; }
+    if (!bridge.init?.pull || !can() || e.touches.length !== 1 || e.target.closest?.(SKIP)) { armed = false; return; }
     const sc = scroller(e.target);
     armed = !sc || sc.scrollTop <= 0;
     x0 = e.touches[0].screenX; y0 = e.touches[0].screenY;
@@ -47,6 +49,7 @@ export function installPull({ el, bridge, beforeClose = () => {} } = {}) {
     on = false; cancelAnimationFrame(raf); raf = 0;
     const v = dy / Math.max(1, performance.now() - t0);           // px per ms
     const close = dy > 140 || (dy > 50 && v > 0.55);
+    if (close && mustAsk()) { bridge.drop(false); ask(); return; }
     if (close) beforeClose();
     bridge.drop(close);
   }
