@@ -360,13 +360,16 @@ export async function mount(root, ctx) {
       h('span', { class: 'v-story__top' }, V.kicker(ctx, '01 · COVER STORY'), h('span', { class: 'v-story__ar', i18n: 'v.c.cover' })),
       h('span', { class: 'v-story__img' }, art(item, true, 220)),
       h('span', { class: 'v-story__row' }, h('span', { class: 'v-story__name v-k', lang: 'en', dir: 'ltr', text: nameOf(f) }), h('span', { class: 'v-story__price', html: priceHTML(f) })),
-      h('span', { class: 'v-story__match', i18n: `v.m.${item.match}` }));
+      h('span', { class: 'v-story__match' }, h('span', { i18n: `v.m.${item.match}` }),
+        (engine.catalog.colourTwins?.(f)?.length ?? 0) ? h('span', { class: 'v-story__twins', i18n: 'v.m.twins2' }) : null));
     el.addEventListener('click', () => open(item, el));
     return el;
   }
   function row(item, i) {
     const f = item.frame;
-    const meta = h('span', { class: 'v-row__meta' }, h('span', { i18n: `v.m.${item.match}` }), priceHTML(f) ? ' · ' : null, priceHTML(f) ? h('span', { html: priceHTML(f) }) : null);
+    const nCol = 1 + (engine.catalog.colourTwins?.(f)?.length ?? 0);
+    const meta = h('span', { class: 'v-row__meta' }, h('span', { i18n: `v.m.${item.match}` }), priceHTML(f) ? ' · ' : null, priceHTML(f) ? h('span', { html: priceHTML(f) }) : null,
+      nCol > 1 ? ' · ' : null, nCol > 1 ? h('span', { i18n: nCol === 2 ? 'v.m.twins2' : ['v.m.twinsN', { n: nCol }] }) : null);
     const el = h('button', { class: `v-row is-${item.match}`, type: 'button', style: issueVars(f), dataset: { frame: f.id } },
       h('span', { class: 'v-row__n v-k', lang: 'en', dir: 'ltr', text: String(i + 1).padStart(2, '0') }),
       h('span', { class: 'v-row__info' }, h('span', { class: 'v-row__name v-k', lang: 'en', dir: 'ltr', text: nameOf(f) }), meta),

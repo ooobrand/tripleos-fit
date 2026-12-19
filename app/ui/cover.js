@@ -47,10 +47,11 @@ export const ISSUE = Object.freeze({
 /** The house issue: the welcome opened from a page that is not a frame (home, a category). */
 export const HOUSE = Object.freeze({ ...ISSUE.laoze, id: null });
 
-/** A catalogue frame (or model) id → its issue; size variants share their model's colour. */
+/** A catalogue frame (or model) id → its issue: the frame's own colours first (colour twins such as Gold O's / Otto Lens
+ *  share a model but not a colour), else its model's (size variants), else the house colour. */
 export function issueFor(frameOrId) {
-  const id = typeof frameOrId === 'string' ? frameOrId : (frameOrId?.modelId || frameOrId?.id);
-  return (id && ISSUE[id]) || HOUSE;
+  if (typeof frameOrId === 'string') return ISSUE[frameOrId] || HOUSE;
+  return (frameOrId?.id && ISSUE[frameOrId.id]) || (frameOrId?.modelId && ISSUE[frameOrId.modelId]) || HOUSE;
 }
 /** The store's product id → its issue (HOUSE when the page is not one of the frames). */
 export function issueForPid(pid) {

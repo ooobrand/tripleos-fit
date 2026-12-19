@@ -132,9 +132,11 @@ export function shapeText(ctx, analysis) {
  *  not picked · avoid = frames the engine rejects for this face (size or another gate).
  */
 export function matchClass(rec, frameId, scored) {
-  const pick = (rec?.picks || []).find((p) => p.frameId === frameId);
+  // a colour twin (the same model and size in another colour, its own product: Gold O's / Otto Lens) shares the verdict
+  const twin = (x, size) => !!scored?.modelId && x.modelId === scored.modelId && !!size && size === scored.fit?.sizeLabel;
+  const pick = (rec?.picks || []).find((p) => p.frameId === frameId) || (rec?.picks || []).find((p) => twin(p, p.fit?.sizeLabel));
   if (pick) return pick.slot === 1 ? 'perfect' : 'high';
-  if ((rec?.closest || []).some((c) => c.frameId === frameId)) return 'neutral';
+  if ((rec?.closest || []).some((c) => c.frameId === frameId || twin(c, c.sizeLabel))) return 'neutral';
   if (scored && scored.passes === false) return 'avoid';
   if ((rec?.notRecommended || []).some((n) => n.frameId === frameId)) return 'avoid';
   return scored?.passes ? 'neutral' : 'avoid';
@@ -157,7 +159,10 @@ export function rankAll(analysis, engine, prefs = {}) {
   for (const m of rec?.moreDetail || []) push(m.frameId, m.colorwayId);
   for (const id of rec?.more || []) push(id);
   for (const c of rec?.closest || []) push(c.frameId, c.colorwayId);
-  const rest = cat.filter((f) => !seen.has(f.modelId || f.id)).map((f) => {
+  // the frames the engine did not list: a colour twin of the product the customer came from stands for its model
+  const came = prefs?.cameFor != null && prefs.cameFor !== '' ? String(engine.catalog.frameIdForProduct?.(prefs.cameFor, cat) ?? prefs.cameFor) : null;
+  const notCame = new Set(came && cat.some((f) => f.id === came) ? (engine.catalog.colourTwins?.(came, cat) ?? []).map((f) => f.id) : []);
+  const rest = cat.filter((f) => !seen.has(f.modelId || f.id) && !notCame.has(f.id)).map((f) => {
     const cw = colourwayOf(f, null)?.id;
     return { f, cw, sc: scoredFor(analysis, f.id, cw, engine, prefs) };
   }).sort((a, b) => (b.sc?.passes ? 1 : 0) - (a.sc?.passes ? 1 : 0) || (b.sc?.score ?? b.sc?.fit?.pFit ?? 0) - (a.sc?.score ?? a.sc?.fit?.pFit ?? 0));

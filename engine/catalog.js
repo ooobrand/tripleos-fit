@@ -533,14 +533,15 @@ function buildCatalog() {
 
 /**
  * Validate a whole catalogue (05 E-08, RT-20/21): per-frame validateFrame plus cross-frame rules. The FIRST valid entry
- * wins; a later entry that repeats a frame id, repeats a (modelId, sizeLabel) pair, or reuses a salla.productId that
- * belongs to another model is reported and dropped (the UI resolves every id with frameById, so a duplicate would show
+ * wins; a later entry that repeats a frame id, repeats a (modelId, sizeLabel) pair with a colourway already listed (a
+ * size of one model in OTHER colours is a colour twin: one body sold as its own product, 2026-12-19), or reuses a
+ * salla.productId that belongs to another model is reported and dropped (the UI resolves every id with frameById, so a duplicate would show
  * the wrong frame). Frames marked demo:true are refused unless `allowDemo` (the demo catalogue itself).
  * @returns {{ frames: object[], errors: {id:string, errors:string[]}[] }}
  */
 export function validateCatalog(list, { allowDemo = false } = {}) {
   const frames = [], errors = [];
-  const ids = new Set(), modelSize = new Set(), productModel = new Map();
+  const ids = new Set(), modelSize = new Map(), productModel = new Map();
   (Array.isArray(list) ? list : []).forEach((f, i) => {
     const id = typeof f?.id === 'string' && f.id ? f.id : `#${i}`;
     const e = validateFrame(f);
@@ -549,11 +550,14 @@ export function validateCatalog(list, { allowDemo = false } = {}) {
       const size = f.sizeLabel ?? sizeClassOf(derivedDims(f).totalWidth);
       if (f.demo === true && !allowDemo) e.push('demo: a DEMO frame is not allowed in the store catalogue');
       if (ids.has(f.id)) e.push(`id: duplicate '${f.id}' (the first entry is kept)`);
-      if (modelSize.has(`${modelId}|${size}`)) e.push(`modelId+sizeLabel: duplicate '${modelId}' size ${size}`);
+      const cwIds = (f.colorways ?? []).map((c) => c?.id).filter(Boolean);
+      const seenCw = modelSize.get(`${modelId}|${size}`);
+      if (seenCw && (!cwIds.length || cwIds.some((c) => seenCw.has(c)))) e.push(`modelId+sizeLabel: duplicate '${modelId}' size ${size}`);
       const pids = [f.salla?.productId, ...(f.colorways ?? []).map((c) => c?.salla?.productId)].filter((p) => p != null && p !== '').map(String);
       for (const p of new Set(pids)) if (productModel.has(p) && productModel.get(p) !== modelId) e.push(`salla.productId: '${p}' already belongs to model '${productModel.get(p)}'`);
       if (!e.length) {
-        ids.add(f.id); modelSize.add(`${modelId}|${size}`);
+        ids.add(f.id);
+        const k = `${modelId}|${size}`; if (!modelSize.has(k)) modelSize.set(k, new Set()); for (const c of cwIds) modelSize.get(k).add(c);
         for (const p of pids) productModel.set(p, modelId);
         frames.push(f);
       }
@@ -619,6 +623,17 @@ export function parseFrameMarking(str) {
 
 /** Lookup helper. */
 export function frameById(id, catalog = CATALOG) { return catalog.find((f) => f.id === id) ?? null; }
+
+/**
+ * The colour twins of a frame: the same model in the same size, in another colour sold as its own product (e.g. Gold O's
+ * and Otto Lens, one titanium body). The recommender shows the model once; the frame page offers the twins. [] when none.
+ */
+export function colourTwins(frameOrId, catalog = CATALOG) {
+  const f = typeof frameOrId === 'string' ? frameById(frameOrId, catalog) : frameOrId;
+  if (!f) return [];
+  const model = f.modelId ?? f.id, size = f.sizeLabel ?? sizeClassOf(derivedDims(f).totalWidth);
+  return catalog.filter((x) => x.id !== f.id && (x.modelId ?? x.id) === model && (x.sizeLabel ?? sizeClassOf(derivedDims(x).totalWidth)) === size);
+}
 
 /**
  * A store product id (Salla ?pid= / bridge init.productId) → the catalogue frame id the recommender knows.

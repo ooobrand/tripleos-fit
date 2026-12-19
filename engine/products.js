@@ -27,12 +27,14 @@ const imageWidthMm = (ftw, imgPx, bboxPx) => Math.round((ftw * imgPx) / bboxPx *
 const CLEAR = { tint: null, tintFamily: null, opacityTop: 0.04, opacityBottom: 0.04, mirror: null, polarized: false, clear: true };
 const SMOKE = { tint: '#2b2b2f', tintFamily: 'smoke', opacityTop: 0.84, opacityBottom: 0.72, mirror: null, polarized: false, clear: false };
 
-/** Shared shape of one store frame (a single size, a single colourway = one Salla product). */
-function frame({ id, name, type, shape, material, rim, nosePads, audience, marking, ftw, lensHeight, photoFile, imgPx, bboxPx, anchor,
+/** Shared shape of one store frame (a single size, a single colourway = one Salla product). `modelId`: frames that are one
+ *  body in other colours (each its own Salla product) share it — the recommender shows the model once and the frame page
+ *  offers the other colour (engine/catalog.js colourTwins). */
+function frame({ id, modelId = id, name, type, shape, material, rim, nosePads, audience, marking, ftw, lensHeight, photoFile, imgPx, bboxPx, anchor,
   fit, colour, lens, productId, url, price, weightClass, tags, measured = false }) {
   const [lensWidth, bridge, templeLength] = marking;
   return {
-    schema: 'ooo.frame/1', id, modelId: id,
+    schema: 'ooo.frame/1', id, modelId,
     name: { ar: name, en: name },
     collection: 'core', type, shape, material, rim, nosePads, audience,
     dims: { lensWidth, lensHeight, bridge, templeLength, totalWidth: ftw },
@@ -61,7 +63,7 @@ export const PRODUCTS = [
     lens: CLEAR, productId: 1958318280, url: 'https://ooo.sa/clear-grant/p1958318280', price: 149, weightClass: 'medium', tags: ['classic'],
   }),
   frame({
-    id: 'gold-os', name: "Gold O's", type: 'optical', shape: 'geometric', material: 'metal', rim: 'rimless', nosePads: 'adjustable', audience: 'unisex',
+    id: 'gold-os', modelId: 'otto-gold', name: "Gold O's", type: 'optical', shape: 'geometric', material: 'metal', rim: 'rimless', nosePads: 'adjustable', audience: 'unisex',
     marking: [51, 19, 145], ftw: 140.8, lensHeight: 48,
     photoFile: 'gold-os.png', imgPx: 900, bboxPx: 900, anchor: { x: 0.499, y: 0.5 },
     fit: { rimTop: 0, rimBottom: 0, topWeight: 0.3, bridgeVisualWeight: 0.3, rimVisualWeight: 0.1, cornerRoundness: 0.2, upsweep: 0.05, slimTemples: true, baseCurve: 4, maxRxRecommended: 4 },
@@ -69,7 +71,7 @@ export const PRODUCTS = [
     lens: CLEAR, productId: 1847781190, url: 'https://ooo.sa/gold-o-s/p1847781190', price: 169, weightClass: 'thin', tags: ['light', 'statement'],
   }),
   frame({
-    id: 'otto-lens', name: 'Otto Lens', type: 'optical', shape: 'geometric', material: 'metal', rim: 'rimless', nosePads: 'adjustable', audience: 'unisex',
+    id: 'otto-lens', modelId: 'otto-gold', name: 'Otto Lens', type: 'optical', shape: 'geometric', material: 'metal', rim: 'rimless', nosePads: 'adjustable', audience: 'unisex',
     // نفس هيكل Gold O's باللون الأسود
     marking: [51, 19, 145], ftw: 140.5, lensHeight: 48,
     photoFile: 'otto-lens.png', imgPx: 900, bboxPx: 898, anchor: { x: 0.5, y: 0.5 },

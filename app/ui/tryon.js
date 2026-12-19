@@ -141,13 +141,14 @@ export async function mount(root, ctx) {
   const camBox = h('div', { class: 'c-cam v-photo' }, status, hint, snap, flash, shot, loading);
   const head = h('div', { class: 'v-fhead v-deep' });
   const bar = h('div', { class: 'v-finfo' });
+  const twins = h('div', { class: 'v-twins', role: 'group', i18nAria: 'v.f.colour', hidden: true });
   const matchCard = h('div', { class: 'v-why' });
   const actions = h('div', { class: 'v-duo v-factions' });
   const more = h('div', { class: 'v-fmore' });
   root.append(h('div', { class: 'v-sheet' },
     head,
     h('div', { class: 'v-photowrap' }, camBox, V.seal(ctx)),
-    h('div', { class: 'v-fbody' }, bar, matchCard, actions, more)));
+    h('div', { class: 'v-fbody' }, bar, twins, matchCard, actions, more)));
   let undock = mode === 'sigil' ? () => {} : K.dockStage(ctx, camBox);
   change.addEventListener('click', () => toGrid());
   function toGrid() { ctx.go('results', { back: true }); }
@@ -235,7 +236,29 @@ export async function mount(root, ctx) {
     const s = current(); const f = frameById(s?.frameId);
     if (tr && f) tr.setFrame(f, s.colorwayId, { animate: animate && !RM() });
     if (!stage.live) renderStillLoop();
-    drawSigil(); renderHead(); renderBar(); renderMatch(); renderActions();
+    drawSigil(); renderHead(); renderBar(); renderTwins(); renderMatch(); renderActions();
+  }
+  /** Colour twins: the same body in another colour, sold as its own product (Gold O's / Otto Lens). The engine shows the
+   *  model once; here the customer picks the colour, and the page (photo, name, price, issue colour, cart) follows it. */
+  const twinsOf = (f) => (engine.catalog.colourTwins?.(f) ?? []).filter((x) => !soldOut(x.id));
+  function renderTwins() {
+    const s = current(); const f = frameById(s?.frameId);
+    twins.replaceChildren(); twins.hidden = true; if (!f) return;
+    const all = [f, ...twinsOf(f)]; if (all.length < 2) return;
+    all.sort((a, b) => (a.id < b.id ? -1 : 1));   // a steady order while switching
+    for (const x of all) {
+      const on = x.id === f.id, cw = colourwayOf(x, on ? s.colorwayId : null);
+      twins.append(h('button', { class: 'v-twin', type: 'button', 'aria-pressed': String(on), on: { click: () => { if (!on) switchTwin(x); } } },
+        h('span', { class: 'v-twin__dot', 'aria-hidden': 'true', style: { '--dot': cw?.frame?.base || 'currentColor' } }),
+        h('span', { text: cw?.name?.[ctx.lang] || nameOf(x) })));
+    }
+    twins.hidden = false;
+  }
+  function switchTwin(x) {
+    const s = current(); if (!s) return;
+    sel = { ...s, frameId: x.id, colorwayId: colourwayOf(x, null)?.id ?? null }; ctx.store.set({ selected: sel });
+    putCurrent({ animate: false });
+    twins.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });   // the switch was re-drawn: keep the focus on it
   }
   function setColour(cwId) {
     const s = current(); if (!s) return;
@@ -265,7 +288,8 @@ export async function mount(root, ctx) {
     const cw = colourwayOf(f, s.colorwayId);
     const sc = scoredNow();
     const size = sc?.fit?.sizeLabel || f.sizeLabel || null;
-    const bits = [cw?.name?.[ctx.lang] ? C.numbersToHTML(cw.name[ctx.lang]) : null, size ? `<bdi dir="ltr">${size}</bdi>` : null].filter(Boolean);
+    const colourWord = cw?.name?.[ctx.lang] && !twinsOf(f).length ? C.numbersToHTML(cw.name[ctx.lang]) : null;
+    const bits = [colourWord, size ? `<bdi dir="ltr">${size}</bdi>` : null].filter(Boolean);
     bar.append(...[h('span', { class: 'v-finfo__c', html: bits.join(' · ') }),
       isNum(f.price?.amount) ? h('span', { class: 'v-finfo__p', html: ctx.fmt.priceHTML(f.price.amount) }) : null].filter(Boolean));
   }
@@ -287,7 +311,9 @@ export async function mount(root, ctx) {
       else if (outOfRange(sc)) lines.unshift(ctx.t(outOfRange(sc).dir === 'narrower' ? 'v.why.narrow' : 'v.why.wide'));
     }
     if (!lines.length) lines.push(ctx.t(cls === 'avoid' ? 'v.why.avoid' : 'v.why.fit'));
-    const opts = (sc?.sizeOptions || []).map((o) => o.sizeLabel).filter(Boolean);
+    // a colour twin of a pick reads the pick's size options (one body, one size)
+    const twinPick = sc?.sizeOptions ? null : (rec.picks || []).find((p) => p.modelId === f.modelId && p.fit?.sizeLabel && p.fit.sizeLabel === sc?.fit?.sizeLabel);
+    const opts = (sc?.sizeOptions || twinPick?.sizeOptions || []).map((o) => o.sizeLabel).filter(Boolean);
     const sizeChip = rec.size?.confirmSize && opts.length
       ? h('p', { class: 'v-why__size', i18n: opts.length > 1 ? ['s6.size.confirm', { a: opts[0], b: opts[1] }] : ['s6.size.one', { a: opts[0] }] }) : null;
     matchCard.classList.toggle('is-avoid', cls === 'avoid');

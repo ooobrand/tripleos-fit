@@ -232,6 +232,15 @@ body{ font-weight:300; }
 .v-finfo{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
 .v-finfo__c{ font:300 13px/1.5 var(--font-ui); color:var(--v-ink-2); }
 .v-finfo__p{ font:400 17px/1.3 var(--font-ui); white-space:nowrap; }
+/* colour twins (one body, its own product per colour): the colour switch under the price */
+.v-twins{ display:flex; flex-wrap:wrap; gap:8px; margin-top:-6px; }
+.v-twins[hidden]{ display:none; }
+.v-twin{ display:inline-flex; align-items:center; gap:8px; min-block-size:36px; padding:0 14px 0 10px; border:0; border-radius:18px; background:none; color:var(--v-ink-2);
+  font:300 13px/1 var(--font-ui); box-shadow:inset 0 0 0 1px var(--v-line); cursor:pointer; }
+.v-twin[aria-pressed="true"]{ color:var(--v-ink); font-weight:400; box-shadow:inset 0 0 0 1.5px var(--num); }
+.v-twin__dot{ inline-size:14px; block-size:14px; border-radius:50%; background:var(--dot); box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); }
+.v-twin:focus-visible{ outline:2px solid var(--num); outline-offset:2px; }
+.v-story__twins::before{ content:' · '; }
 .v-why{ display:flex; flex-direction:column; gap:6px; padding-inline-start:14px; border-inline-start:2px solid var(--num); }
 .v-why[hidden]{ display:none; }
 .v-why__kick{ font-size:9px; color:var(--num); }

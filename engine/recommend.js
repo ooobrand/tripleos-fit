@@ -991,7 +991,7 @@ function finalize(sf, profile, shape, frame, prefs) {
   // (never under a niqab or a fabric-bounded contour: no cheek / jaw / chin wording there — inv. 16, RT-06)
   if (sf.passes && !profile.hCheekMeasured && !profile.niqab && !profile.fabricBounded && fin(sf.fit.cheekClearanceDefaultMm) && sf.fit.cheekClearanceDefaultMm < 0) add(caveats, 'cheekMayTouch', 0);
   reasons.sort((a, b) => b.weight - a.weight || a.code.localeCompare(b.code));
-  const { _at, appeal, _cws, _frame, _S_shape, _rankCore, _pdCentre, _pdHi, _target, _pdModel, _uncal, ...pub } = sf;
+  const { _at, appeal, _cws, _frame, _S_shape, _rankCore, _pdCentre, _pdHi, _target, _pdModel, _uncal, _came, ...pub } = sf;
   const rangeMm = size?.available ? shownRange(profile.targets?.[sf.type]?.value, FIT_RULES.width.plateau[sf.type]) : null;
   const colorwaysPassing = (sf._cws ?? []).filter((x) => x.passes).sort((a, b) => b.rank - a.rank || (a.colorwayId < b.colorwayId ? -1 : 1)).map((x) => x.colorwayId);
   return { ...pub, fit: { ...pub.fit, rangeMm }, colorwaysPassing, reasons: reasons.slice(0, 3), allReasons: reasons, caveats };
@@ -1064,10 +1064,12 @@ function modelPdCentre(all, profile) {
     }
   }
 }
+/** Colour twins (one model, one size, other colours as their own products): the one the customer came for leads. */
+const twinFirst = (a, b) => (a.modelId === b.modelId && a.fit?.sizeLabel === b.fit?.sizeLabel && !!a._came !== !!b._came ? (a._came ? -1 : 1) : 0);
 /** Best frame per model, best first. */
 function bestPerModel(list) {
   const m = new Map();
-  for (const s of list) { const c = m.get(s.modelId); if (!c || byScore(s, c) < 0) m.set(s.modelId, s); }
+  for (const s of list) { const c = m.get(s.modelId); if (!c || (twinFirst(s, c) || byScore(s, c)) < 0) m.set(s.modelId, s); }
   return [...m.values()].sort(byScore);
 }
 /** A colourway beats another: passes > in stock > rank > appeal (the best colourway per frame, 05 E-01 f / E-10). */
@@ -1168,6 +1170,7 @@ export function recommend(metrics, shape, catalog, prefs0 = {}, opts = {}) {
     for (const cw of cws) {
       const sf = scoreWithProfile(profile, shape, frame, cw, prefs);
       sf._frame = frame;
+      sf._came = isCameFor(frame, prefs);
       cwScores.push(sf);
       if (!best || betterColourway(sf, best)) best = sf;
     }
@@ -1205,11 +1208,13 @@ export function recommend(metrics, shape, catalog, prefs0 = {}, opts = {}) {
     base.status = 'no-fit';
     const near = all.filter((s) => fin(s.fit.widthDeltaMm)).sort(byAbsDw);
     const seen = new Set();
-    for (const s of near) {
-      if (seen.has(s.modelId)) continue; seen.add(s.modelId);
+    for (const s0 of near) {
+      if (seen.has(s0.modelId)) continue; seen.add(s0.modelId);
+      // a colour twin the customer came for stands for its model (same size, same fit)
+      const s = s0._came ? s0 : (near.find((x) => x !== s0 && x._came && x.modelId === s0.modelId && x.fit.sizeLabel === s0.fit.sizeLabel) ?? s0);
       const why = s.gates[0]?.code ?? (s.guard ? 'shape-guard' : null);
       // 'outside-your-size' only for a real size gate (width / temple); otherwise the gate that binds (05 E-09)
-      base.closest.push({ frameId: s.frameId, colorwayId: s.colorwayId, family: s.family, widthMm: s.fit.widthMm, widthDeltaMm: s.fit.widthDeltaMm,
+      base.closest.push({ frameId: s.frameId, modelId: s.modelId, sizeLabel: s.fit.sizeLabel, colorwayId: s.colorwayId, family: s.family, widthMm: s.fit.widthMm, widthDeltaMm: s.fit.widthDeltaMm,
         label: SIZE_GATES.has(why) ? 'outside-your-size' : why, inRange: false, why });
       if (base.closest.length >= 2) break;
     }
@@ -1223,7 +1228,7 @@ export function recommend(metrics, shape, catalog, prefs0 = {}, opts = {}) {
     for (const s of eligibleAll) {
       if (exclude.has(s.modelId)) continue;
       const c = m.get(s.modelId);
-      if (!c || (c.soldOut && !s.soldOut) || (c.soldOut === s.soldOut && byScore(s, c) < 0)) m.set(s.modelId, s);
+      if (!c || (c.soldOut && !s.soldOut) || (c.soldOut === s.soldOut && (twinFirst(s, c) || byScore(s, c)) < 0)) m.set(s.modelId, s);
     }
     return [...m.values()].sort(byScore);
   };
@@ -1350,7 +1355,7 @@ export function recommend(metrics, shape, catalog, prefs0 = {}, opts = {}) {
   // 05 E-07 [API]: the passing sizes of the same model, nearest width first, at most 2 — the size to confirm. The size
   // shown (s) is always one of them; the other is the nearest remaining passing size.
   const sizeOptionsFor = (s) => {
-    const other = eligible.filter((x) => x.modelId === s.modelId && x.frameId !== s.frameId).sort(byAbsDw)[0];
+    const other = eligible.filter((x) => x.modelId === s.modelId && x.frameId !== s.frameId && x.fit.sizeLabel !== s.fit.sizeLabel).sort(byAbsDw)[0];
     return [s, ...(other ? [other] : [])].sort(byAbsDw)
       .map((x) => ({ frameId: x.frameId, sizeLabel: x.fit.sizeLabel, widthMm: x.fit.widthMm, widthDeltaMm: x.fit.widthDeltaMm, inBand: !!x.inBand }));
   };
